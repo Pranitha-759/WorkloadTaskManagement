@@ -67,20 +67,7 @@ It completely replaces spreadsheets, emails, and disconnected tools with real-ti
 
 ---
 
-## 👥 Enterprise Role Perspectives & Demo Accounts
 
-For client evaluation and system walkthroughs, the database includes pre-seeded demo accounts for all four roles:
-
-| Role | Email | Password | Primary Responsibilities |
-|---|---|---|---|
-| **Admin** | `pranithasaripudi@gmail.com` | `Pranitha9` | Complete org setup, centres, departments, teams, audit logs |
-| **Manager** | `manager@worksphere.io` | `Manager@123` | Approvals (leaves/timesheets), department capacity, smart task assignment |
-| **Team Lead** | `lead@worksphere.io` | `Lead@123` | Sprint task board, blocker resolution, availability tracking |
-| **Employee** | `employee@worksphere.io` | `Employee@123` | Personal workload, task execution, timesheet logging, leave requests |
-
-> **Evaluator Tip**: You can also use the **Demo Role Switcher** dropdown in the top navigation bar of the application to switch between any perspective in 1 click!
-
----
 
 ## ⚡ Quick Start (Local Development)
 
