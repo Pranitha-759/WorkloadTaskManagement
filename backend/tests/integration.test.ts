@@ -23,7 +23,7 @@ describe('WorkSphere End-to-End API Integration Suite', () => {
   it('authenticates Admin with valid credentials and issues JWT', async () => {
     const res = await request(app)
       .post('/api/v1/auth/login')
-      .send({ email: 'admin@worksphere.io', password: 'Admin@123' });
+      .send({ email: 'pranithasaripudi@gmail.com', password: 'Pranitha9' });
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
@@ -35,13 +35,13 @@ describe('WorkSphere End-to-End API Integration Suite', () => {
   it('authenticates Manager and Employee credentials', async () => {
     const managerRes = await request(app)
       .post('/api/v1/auth/login')
-      .send({ email: 'manager@worksphere.io', password: 'Manager@123' });
+      .send({ email: 'bhavya.reddy@worksphere.io', password: 'Manager@123' });
     expect(managerRes.status).toBe(200);
     managerToken = managerRes.body.data.token;
 
     const empRes = await request(app)
       .post('/api/v1/auth/login')
-      .send({ email: 'employee@worksphere.io', password: 'Employee@123' });
+      .send({ email: 'mahitha.nair@worksphere.io', password: 'Employee@123' });
     expect(empRes.status).toBe(200);
     employeeToken = empRes.body.data.token;
   });
@@ -49,7 +49,7 @@ describe('WorkSphere End-to-End API Integration Suite', () => {
   it('rejects invalid password attempts with 401', async () => {
     const res = await request(app)
       .post('/api/v1/auth/login')
-      .send({ email: 'admin@worksphere.io', password: 'WrongPassword999' });
+      .send({ email: 'pranithasaripudi@gmail.com', password: 'WrongPassword999' });
 
     expect(res.status).toBe(401);
     expect(res.body.success).toBe(false);

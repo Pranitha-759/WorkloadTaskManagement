@@ -123,7 +123,7 @@ app.use('/api/v1', apiRoutes);
 app.use(errorHandler);
 
 // Start Server
-if (process.env.NODE_ENV !== 'test') {
+if (process.env.NODE_ENV !== 'test' && !process.env.VITEST) {
   connectDB().then(() => {
     server.listen(ENV.PORT, '0.0.0.0', () => {
       console.log(`[WorkSphere API] Server listening on http://localhost:${ENV.PORT}`);
