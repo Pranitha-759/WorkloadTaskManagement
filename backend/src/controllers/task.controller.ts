@@ -243,6 +243,7 @@ export class TaskController {
   private static applyStageWorkflowTransition(opts: {
     stage: any;
     allStages: any[];
+    taskAssigneeId?: string;
     actorId: string;
     actorRole: string;
     isVisitor?: boolean;
@@ -256,7 +257,7 @@ export class TaskController {
     noteLabel?: string;
     priorSubmitterId?: string;
   } {
-    const { stage, allStages, actorId, actorRole, isVisitor, requestedStatus, note } = opts;
+    const { stage, allStages, taskAssigneeId, actorId, actorRole, isVisitor, requestedStatus, note } = opts;
     const ordered = [...(allStages || [])].sort((a: any, b: any) => (a.order || 0) - (b.order || 0));
     const canFinalizeApproval = ['admin', 'manager'].includes(actorRole);
     const prevStatus = stage.status || 'pending';
@@ -321,6 +322,18 @@ export class TaskController {
 
     // Role 1: Employee / Visitor submits work -> waits for Team Lead or Manager acceptance
     if (actorRole === 'employee' || actorRole === 'visitor') {
+      if (actorRole === 'employee') {
+        const stageOwnerId = stage.assignee
+          ? String((stage.assignee as any)._id || stage.assignee)
+          : taskAssigneeId;
+        if (stageOwnerId && stageOwnerId !== actorId) {
+          return {
+            ok: false,
+            httpStatus: 403,
+            error: `Only the allocated stage owner can upload and submit work for "${stage.title}".`,
+          };
+        }
+      }
       if (prevStatus === 'submitted') {
         return {
           ok: false,
@@ -941,6 +954,7 @@ export class TaskController {
         transitionResult = TaskController.applyStageWorkflowTransition({
           stage,
           allStages: task.stages as any[],
+          taskAssigneeId: task.assignee ? String(task.assignee) : undefined,
           actorId: String(userId || ''),
           actorRole: req.user?.role || 'employee',
           isVisitor: req.user?.isVisitor,
@@ -1450,6 +1464,7 @@ export class TaskController {
             const transition = TaskController.applyStageWorkflowTransition({
               stage: targetStage,
               allStages: orderedStages,
+              taskAssigneeId: task.assignee ? String(task.assignee) : undefined,
               actorId: userId,
               actorRole: req.user?.role || 'employee',
               isVisitor: req.user?.isVisitor,

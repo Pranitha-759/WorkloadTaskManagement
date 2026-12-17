@@ -396,6 +396,11 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                         const isDone = stage.status === 'completed';
                         const sKey = stage._id || String(stage.order);
                         const isUpdating = updatingStageKey === sKey;
+                        const ownerId =
+                          stage.assignee?._id || stage.assignee || task.assignee?._id || task.assignee || '';
+                        const allocatedToOther =
+                          user?.role === 'employee' && Boolean(ownerId) && String(ownerId) !== String(user?._id || '');
+                        const ownerFirst = stage.assignee?.firstName || 'Owner';
                         return (
                           <div
                             key={sKey}
@@ -406,10 +411,20 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                             <div className="flex items-center justify-between gap-3">
                               <button
                                 type="button"
-                                disabled={isUpdating}
+                                disabled={isUpdating || allocatedToOther || (!canManageClearance && stage.status !== 'pending')}
                                 onClick={() => handleToggleStage(stage)}
-                                className="flex items-center gap-3 text-left flex-1 min-w-0 cursor-pointer disabled:opacity-60"
-                                title={isDone ? 'Mark stage as Pending' : 'Mark stage as Done'}
+                                className={`flex items-center gap-3 text-left flex-1 min-w-0 disabled:opacity-60 ${
+                                  allocatedToOther || (!canManageClearance && stage.status !== 'pending')
+                                    ? 'cursor-not-allowed'
+                                    : 'cursor-pointer'
+                                }`}
+                                title={
+                                  allocatedToOther
+                                    ? `Assigned to ${ownerFirst} — only the allocated owner can submit`
+                                    : isDone
+                                    ? 'Mark stage as Pending'
+                                    : 'Mark stage as Done'
+                                }
                               >
                                 {isDone ? (
                                   <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
@@ -445,10 +460,10 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                               <div className="flex items-center gap-2 shrink-0">
                                 <button
                                   type="button"
-                                  disabled={isUpdating || (!canManageClearance && stage.status !== 'pending')}
+                                  disabled={isUpdating || allocatedToOther || (!canManageClearance && stage.status !== 'pending')}
                                   onClick={() => handleToggleStage(stage)}
                                   className={`px-2.5 py-1 rounded text-[11px] font-bold border transition-colors ${
-                                    !canManageClearance && stage.status !== 'pending'
+                                    allocatedToOther || (!canManageClearance && stage.status !== 'pending')
                                       ? 'bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed'
                                       : isDone
                                       ? 'bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-200/70 cursor-pointer'
@@ -463,6 +478,8 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                                     ? canManageClearance
                                       ? 'Accept & Mark Done ✓'
                                       : 'Awaiting Acceptance'
+                                    : allocatedToOther
+                                    ? `Assigned to ${ownerFirst}`
                                     : canManageClearance
                                     ? 'Pending — Mark Done'
                                     : 'Submit for Acceptance'}

@@ -112,8 +112,12 @@ export const ExcelSheetModal: React.FC<ExcelSheetModalProps> = ({
     if (firstActiveIdx === -1) return [];
     const activeStage = ordered[firstActiveIdx];
     if (isApprovalStage(activeStage, ordered) && !canFinalizeApproval) return [];
+    if (user?.role === 'employee') {
+      const ownerId = activeStage?.assignee?._id || activeStage?.assignee || '';
+      if (ownerId && String(ownerId) !== String(myId)) return [];
+    }
     return [activeStage];
-  }, [stages, canFinalizeApproval]);
+  }, [stages, canFinalizeApproval, user?.role, myId]);
 
   const sortedRecipients = useMemo(() => {
     const others = users.filter((u) => u._id !== myId);

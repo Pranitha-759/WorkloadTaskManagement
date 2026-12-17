@@ -249,8 +249,22 @@ export default function TaskDetailPage() {
     }
   };
 
+  const isStageAllocatedToOtherEmployee = (stage: any) => {
+    if (user?.role !== 'employee') return false;
+    const ownerId =
+      stage?.assignee?._id ||
+      stage?.assignee ||
+      task?.assignee?._id ||
+      task?.assignee ||
+      '';
+    return Boolean(ownerId) && String(ownerId) !== String(user?._id || '');
+  };
+
   const handleToggleStage = async (stage: any, explicitStatus?: 'pending' | 'submitted' | 'completed') => {
     if (!task) return;
+    if (isStageAllocatedToOtherEmployee(stage)) {
+      return;
+    }
     if (
       !explicitStatus &&
       stage.status === 'pending' &&
@@ -619,10 +633,13 @@ export default function TaskDetailPage() {
             const isLeadSubmission = stage.submittedRole === 'lead';
             const canApproveSubmission =
               canApproveFinalTask || (user?.role === 'lead' && !isLeadSubmission && !isApprovalStage);
+            const allocatedToOther = isStageAllocatedToOtherEmployee(stage);
+            const ownerFirstName = stage.assignee?.firstName || (ownerName ? ownerName.split(' ')[0] : '');
             const lockedForApproval =
               !isDone &&
               ((isApprovalStage && !canApproveFinalTask) ||
                 (isSubmitted && !canApproveSubmission) ||
+                allocatedToOther ||
                 Boolean(blockingPrevStage));
 
             return (
@@ -644,6 +661,8 @@ export default function TaskDetailPage() {
                       title={
                         blockingPrevStage
                           ? `Complete & accept Stage ${blockingPrevStage.order} ("${blockingPrevStage.title}") first`
+                          : allocatedToOther
+                          ? `Only ${ownerName || 'the allocated stage owner'} can submit work for this stage`
                           : lockedForApproval
                           ? isLeadSubmission
                             ? 'Requires Manager approval'
@@ -798,6 +817,8 @@ export default function TaskDetailPage() {
                           : isLeadSubmission
                           ? 'Pending Manager'
                           : 'Awaiting Acceptance'
+                        : allocatedToOther
+                        ? `Assigned to ${ownerFirstName || 'Owner'}`
                         : lockedForApproval
                         ? 'Manager Approval Req.'
                         : isDone
