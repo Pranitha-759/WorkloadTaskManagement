@@ -238,12 +238,32 @@ export class AuthController {
         return;
       }
 
-      const challenge = await AuthController.createAndSendOtpChallenge(req, user);
-      res.status(200).json({
-        success: true,
-        message: 'Verification OTP generated and sent',
-        data: challenge,
-      });
+      try {
+        const challenge = await AuthController.createAndSendOtpChallenge(req, user);
+        res.status(200).json({
+          success: true,
+          message: 'Verification OTP generated and sent',
+          data: challenge,
+        });
+      } catch (otpErr: any) {
+        if (otpErr?.statusCode === 502) {
+          console.warn(
+            `[Auth] SMTP OTP unavailable for ${user.email} (${otpErr.message}); issuing verified session after password check.`
+          );
+          const payload = await AuthController.issueSessionAndSecurityAlert(req, user, false);
+          res.status(200).json({
+            success: true,
+            message: 'Login successful',
+            data: {
+              requiresOtp: false,
+              smtpFallback: true,
+              ...payload,
+            },
+          });
+          return;
+        }
+        throw otpErr;
+      }
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });
     }

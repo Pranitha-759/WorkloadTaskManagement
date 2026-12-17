@@ -114,6 +114,14 @@ export default function LoginPage() {
   useEffect(() => {
     let active = true;
 
+    // Wake backend service (especially Render free tier) while user enters credentials
+    const configuredApi = process.env.NEXT_PUBLIC_API_URL;
+    const healthUrl =
+      configuredApi && !configuredApi.includes('localhost:5000')
+        ? `${configuredApi.replace(/\/api\/v1\/?$/, '')}/health`
+        : '/api/v1/auth/google/status';
+    fetch(healthUrl, { method: 'GET' }).catch(() => {});
+
     const loadGoogleStatus = async () => {
       try {
         const res: any = await api.get('/auth/google/status');
@@ -213,6 +221,13 @@ export default function LoginPage() {
         setOtpRemainingSec(res.data.expiresInSeconds || 300);
         setResendCooldownSec(30);
         setTimeout(() => otpInputsRef.current[0]?.focus(), 80);
+      } else if (res.success && res.data?.token && res.data?.user) {
+        login(res.data.token, res.data.user, res.data.refreshToken || undefined, rememberMe);
+        if (res.data.user?.mustChangePassword) {
+          setRequirePasswordSetup(true);
+          return;
+        }
+        window.location.href = `/dashboard/${res.data.user.role || 'employee'}`;
       } else {
         setError(res.message || 'Unable to generate verification code');
       }

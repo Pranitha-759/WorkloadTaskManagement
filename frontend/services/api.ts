@@ -100,7 +100,7 @@ async function request<T>(
     : `${baseUrl}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
 
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timeoutMs = options.timeoutMs ?? 12000;
+  const timeoutMs = options.timeoutMs ?? 45000;
   const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
 
   let res: Response;
@@ -110,6 +110,14 @@ async function request<T>(
       headers,
       signal: options.signal || controller?.signal,
     });
+  } catch (err: any) {
+    if (err?.name === 'AbortError' || String(err?.message || '').toLowerCase().includes('aborted')) {
+      throw new ApiError(
+        'Server took too long to respond (if Render free tier was waking up, please click again).',
+        504
+      );
+    }
+    throw err;
   } finally {
     if (timeoutId) clearTimeout(timeoutId);
   }

@@ -38,6 +38,9 @@ export class EmailService {
         host: host.includes('gmail') ? undefined : host,
         port,
         secure: isSecure,
+        connectionTimeout: 5000,
+        greetingTimeout: 5000,
+        socketTimeout: 8000,
         auth: user && pass && user !== 'mock_user' ? { user, pass } : undefined,
         tls: {
           rejectUnauthorized: false,
