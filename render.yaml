@@ -1,0 +1,48 @@
+services:
+  # 1. Backend Express API
+  - type: web
+    name: worksphere-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    plan: free
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        value: worksphere_super_secret_jwt_key_enterprise_2026_998877
+      - key: JWT_REFRESH_SECRET
+        value: worksphere_refresh_secret_key_enterprise_2026_112233
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: SMTP_SENDER_EMAIL
+        sync: false
+
+  # 2. Frontend Next.js Web Application
+  - type: web
+    name: worksphere-frontend
+    runtime: node
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    plan: free
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_BACKEND_URL
+        sync: false

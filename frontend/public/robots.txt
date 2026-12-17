@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Allow: /features
+Allow: /about
+Allow: /contact
+Allow: /login
+Disallow: /dashboard/
+Disallow: /api/
+
+Sitemap: https://worksphere.enterprise.io/sitemap.xml
+

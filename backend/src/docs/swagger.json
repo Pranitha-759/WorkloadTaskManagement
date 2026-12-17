@@ -1,0 +1,90 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "WorkSphere REST API",
+    "version": "1.0.0",
+    "description": "Centralized Team Workload & Intelligent Task Management System REST API Documentation"
+  },
+  "servers": [
+    {
+      "url": "/api/v1",
+      "description": "API v1 Endpoint"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "summary": "Authenticate user and issue JWT",
+        "security": [],
+        "responses": {
+          "200": { "description": "Successful login" }
+        }
+      }
+    },
+    "/dashboard/stats": {
+      "get": {
+        "summary": "Retrieve role-specific dashboard metrics",
+        "responses": {
+          "200": { "description": "Dashboard statistics" }
+        }
+      }
+    },
+    "/workload/heatmap": {
+      "get": {
+        "summary": "Interactive workload heatmap matrix",
+        "responses": {
+          "200": { "description": "Heatmap rows and summary" }
+        }
+      }
+    },
+    "/capacity/{employeeId}": {
+      "get": {
+        "summary": "Detailed capacity breakdown for employee",
+        "responses": {
+          "200": { "description": "Capacity result" }
+        }
+      }
+    },
+    "/assignments/recommend": {
+      "post": {
+        "summary": "Smart task assignment recommendations using 4-factor scoring",
+        "responses": {
+          "200": { "description": "Ranked candidates with explainable justifications" }
+        }
+      }
+    },
+    "/tasks": {
+      "get": { "summary": "List tasks with filters" },
+      "post": { "summary": "Create new task" }
+    },
+    "/timesheets": {
+      "get": { "summary": "List timesheets" },
+      "post": { "summary": "Submit daily/weekly timesheet" }
+    },
+    "/leaves": {
+      "get": { "summary": "List leave applications" },
+      "post": { "summary": "Apply for leave" }
+    },
+    "/reports/utilization": {
+      "get": { "summary": "Department-level utilization aggregation" }
+    },
+    "/reports/projects": {
+      "get": { "summary": "Estimated vs actual project effort report" }
+    }
+  }
+}
+

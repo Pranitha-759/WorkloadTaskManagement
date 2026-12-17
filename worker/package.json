@@ -1,0 +1,24 @@
+{
+  "name": "worksphere-worker",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "WorkSphere - Background Worker for Overload Alerts & Deadline Notifications",
+  "main": "dist/worker.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/worker.js",
+    "dev": "tsx watch src/worker.ts"
+  },
+  "dependencies": {
+    "bullmq": "^5.41.0",
+    "dotenv": "^16.4.7",
+    "ioredis": "^5.5.0",
+    "mongoose": "^8.10.1",
+    "worksphere-monorepo": "file:.."
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.4",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3"
+  }
+}

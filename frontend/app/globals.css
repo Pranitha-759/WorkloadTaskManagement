@@ -1,0 +1,388 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --ws-navy: #17243A;
+    --ws-blue: #2563EB;
+    --ws-blue-secondary: #3B82F6;
+    --ws-bg: #F6F8FB;
+    --ws-surface: #FFFFFF;
+    --ws-text-primary: #172033;
+    --ws-text-secondary: #64748B;
+    --ws-border: #E2E8F0;
+    --ws-success: #16A34A;
+    --ws-warning: #D97706;
+    --ws-danger: #DC2626;
+    --background: 216 38% 97%;
+    --foreground: 219 38% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 219 38% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 219 38% 15%;
+    --primary: 218 43% 16%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 221 83% 53%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 217 91% 60%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 221 83% 53%;
+    --radius: 0.5rem;
+  }
+}
+
+:root {
+    --ease-worksphere: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+html,
+body {
+  overflow-x: clip;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+body {
+  color: var(--ws-text-primary);
+  background: var(--ws-bg);
+  font-feature-settings: "rlig" 1, "calt" 1;
+}
+
+/* WorkSphere Purposeful Motion System */
+@keyframes ws-fade-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ws-slide-in-right {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ws-modal-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ws-bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.ws-fade-rise {
+  animation: ws-fade-rise 380ms var(--ease-worksphere) backwards;
+}
+
+.ws-page-enter {
+  animation: ws-fade-rise 280ms var(--ease-worksphere) backwards;
+}
+
+.ws-drawer-enter {
+  animation: ws-slide-in-right 280ms var(--ease-worksphere) backwards;
+}
+
+.ws-modal-enter {
+  animation: ws-modal-pop 220ms var(--ease-worksphere) backwards;
+}
+
+.ws-bar-fill {
+  transform-origin: left center;
+  animation: ws-bar-grow 580ms var(--ease-worksphere) both;
+}
+
+.ws-stagger-1 { animation-delay: 40ms; }
+.ws-stagger-2 { animation-delay: 80ms; }
+.ws-stagger-3 { animation-delay: 120ms; }
+.ws-stagger-4 { animation-delay: 160ms; }
+.ws-stagger-5 { animation-delay: 200ms; }
+.ws-stagger-6 { animation-delay: 240ms; }
+.ws-stagger-7 { animation-delay: 280ms; }
+.ws-stagger-8 { animation-delay: 320ms; }
+
+/* Tactile enterprise card elevation */
+.ws-interactive-card {
+  transition: border-color 150ms var(--ease-worksphere), box-shadow 150ms var(--ease-worksphere);
+}
+.ws-interactive-card:hover {
+  border-color: #CBD5E1;
+  box-shadow: 0 2px 6px rgba(23, 36, 58, 0.05);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-fade-rise,
+  .ws-page-enter,
+  .ws-drawer-enter,
+  .ws-modal-enter,
+  .ws-bar-fill {
+    animation: none !important;
+  }
+  .ws-interactive-card {
+    transition: none !important;
+  }
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Date input calendar picker indicator */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  padding: 3px;
+  margin-right: 0px;
+  border-radius: 4px;
+  filter: invert(0.3) sepia(1) saturate(5) hue-rotate(190deg);
+  opacity: 0.8;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+input[type="date"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+  background-color: #f1f5f9;
+}
+
+/* Hide browser built-in password reveal toggle so custom React toggles never duplicate */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
+/* =========================================================================
+   WorkSphere Enterprise Dark Mode Theme
+   Restrained slate-navy surface hierarchy preserving corporate readability
+   ========================================================================= */
+html.dark {
+  --ws-bg: #0B1120;
+  --ws-surface: #111827;
+  --ws-text-primary: #F1F5F9;
+  --ws-text-secondary: #94A3B8;
+  --ws-border: #1E293B;
+  --background: 222 47% 8%;
+  --foreground: 210 40% 96%;
+  --card: 222 39% 11%;
+  --card-foreground: 210 40% 96%;
+  --popover: 222 39% 11%;
+  --popover-foreground: 210 40% 96%;
+  --muted: 217 33% 17%;
+  --muted-foreground: 215 20% 65%;
+  --border: 217 33% 20%;
+  --input: 217 33% 20%;
+}
+
+html.dark body {
+  background-color: #0B1120 !important;
+  color: #F1F5F9 !important;
+}
+
+/* Canvas & Surface Overrides */
+html.dark .bg-\[\#F6F8FB\],
+html.dark .bg-\[\#F5F7FA\],
+html.dark .bg-\[\#F5F7FA\]\/60,
+html.dark .bg-\[\#F5F7FA\]\/50,
+html.dark .bg-\[\#F8FAFC\],
+html.dark .bg-\[\#F3F7FD\],
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-100 {
+  background-color: #0F172A !important;
+}
+
+html.dark .bg-white,
+html.dark .bg-card {
+  background-color: #111827 !important;
+  color: #F1F5F9;
+}
+
+html.dark .bg-slate-200 {
+  background-color: #1E293B !important;
+}
+
+/* Borders */
+html.dark .border-\[\#E2E8F0\],
+html.dark .border-slate-200,
+html.dark .border-slate-200\/90,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-100,
+html.dark .divide-\[\#E2E8F0\] > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1E293B !important;
+}
+
+/* Typography */
+html.dark .text-\[\#172033\],
+html.dark .text-\[\#17243A\],
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #F1F5F9 !important;
+}
+
+html.dark .text-slate-700,
+html.dark .text-\[\#475569\] {
+  color: #CBD5E1 !important;
+}
+
+html.dark .text-\[\#64748B\],
+html.dark .text-slate-600,
+html.dark .text-slate-500 {
+  color: #94A3B8 !important;
+}
+
+html.dark .text-\[\#94A3B8\],
+html.dark .text-slate-400 {
+  color: #64748B !important;
+}
+
+/* Keep light text on dark/colored primary buttons intact */
+html.dark .bg-\[\#17243A\],
+html.dark .bg-\[\#2563EB\],
+html.dark .bg-secondary,
+html.dark .bg-emerald-600,
+html.dark .bg-red-600 {
+  color: #FFFFFF !important;
+}
+html.dark .bg-\[\#17243A\] {
+  background-color: #1E3A5F !important;
+}
+html.dark .bg-\[\#17243A\] .text-white,
+html.dark .bg-\[\#2563EB\] .text-white {
+  color: #FFFFFF !important;
+}
+
+/* Active tabs & semantic surfaces */
+html.dark .bg-\[\#EFF6FF\],
+html.dark .bg-blue-50,
+html.dark .bg-blue-50\/50,
+html.dark .bg-blue-50\/40,
+html.dark .bg-\[\#E6EFFC\] {
+  background-color: rgba(37, 99, 235, 0.16) !important;
+}
+html.dark .text-blue-800,
+html.dark .text-blue-700 {
+  color: #93C5FD !important;
+}
+
+html.dark .bg-emerald-50 {
+  background-color: rgba(22, 163, 74, 0.15) !important;
+}
+html.dark .text-emerald-800,
+html.dark .text-emerald-700,
+html.dark .border-emerald-200 {
+  color: #86EFAC !important;
+  border-color: rgba(22, 163, 74, 0.35) !important;
+}
+
+html.dark .bg-amber-50 {
+  background-color: rgba(217, 119, 6, 0.16) !important;
+}
+html.dark .text-amber-900,
+html.dark .text-amber-800,
+html.dark .text-amber-700,
+html.dark .border-amber-200 {
+  color: #FCD34D !important;
+  border-color: rgba(217, 119, 6, 0.35) !important;
+}
+
+html.dark .bg-red-50,
+html.dark .bg-red-100 {
+  background-color: rgba(220, 38, 38, 0.18) !important;
+}
+html.dark .text-red-900,
+html.dark .text-red-800,
+html.dark .text-red-700,
+html.dark .border-red-200,
+html.dark .border-red-300 {
+  color: #FCA5A5 !important;
+  border-color: rgba(220, 38, 38, 0.4) !important;
+}
+
+/* Hover States */
+html.dark .hover\:bg-\[\#F5F7FA\]:hover,
+html.dark .hover\:bg-\[\#F8FAFC\]:hover,
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-white:hover {
+  background-color: #1E293B !important;
+}
+html.dark .hover\:bg-\[\#EFF6FF\]\/60:hover {
+  background-color: rgba(37, 99, 235, 0.14) !important;
+}
+
+/* Form Controls */
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark select,
+html.dark textarea {
+  background-color: #0F172A !important;
+  color: #F1F5F9 !important;
+  border-color: #334155 !important;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748B !important;
+}
+
+html.dark input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.85);
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* Charts readability in dark mode */
+html.dark .recharts-cartesian-axis-tick-value tspan {
+  fill: #94A3B8;
+}
+html.dark .recharts-cartesian-grid line {
+  stroke: #1E293B;
+}
+
+

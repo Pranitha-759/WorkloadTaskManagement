@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.WorkSphere" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#17243A</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+    </style>
+</resources>
