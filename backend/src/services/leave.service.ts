@@ -175,13 +175,24 @@ export class LeaveService {
    */
   static async getLeaves(filters: {
     employeeId?: string;
+    employeeIds?: string[];
     organizationId?: string;
     status?: LeaveStatus;
     startDate?: Date | string;
     endDate?: Date | string;
   }): Promise<ILeave[]> {
     const query: any = {};
-    if (filters.employeeId) query.employeeId = filters.employeeId;
+    if (Array.isArray(filters.employeeIds)) {
+      if (filters.employeeId) {
+        query.employeeId = filters.employeeIds.includes(filters.employeeId)
+          ? filters.employeeId
+          : { $in: [] };
+      } else {
+        query.employeeId = { $in: filters.employeeIds };
+      }
+    } else if (filters.employeeId) {
+      query.employeeId = filters.employeeId;
+    }
     if (filters.organizationId) query.organizationId = filters.organizationId;
     if (filters.status) query.status = filters.status;
 

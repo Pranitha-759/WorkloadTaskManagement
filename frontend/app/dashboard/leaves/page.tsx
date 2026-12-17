@@ -217,13 +217,19 @@ export default function LeavesPage() {
         <Card className="lg:col-span-2 border-slate-200 overflow-hidden">
           <CardHeader className="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="flex items-center gap-2">
-              <CardTitle className="text-sm font-semibold text-slate-900">Leave &amp; WFH Applications</CardTitle>
+              <CardTitle className="text-sm font-semibold text-slate-900">
+                {user?.role === 'employee'
+                  ? 'My Leave & WFH Applications'
+                  : user?.role === 'manager' || user?.role === 'lead'
+                  ? 'Team Leave & WFH Applications'
+                  : 'Leave & WFH Applications'}
+              </CardTitle>
               <span className="text-xs text-slate-500 font-medium tabular-nums">({leaves.length})</span>
             </div>
             <div className="flex flex-wrap items-center gap-1 text-[11px]">
               {[
                 { key: 'all', label: 'All' },
-                { key: 'pending', label: 'Pending Approvals' },
+                { key: 'pending', label: user?.role === 'employee' ? 'Pending' : 'Pending Approvals' },
                 { key: 'wfh', label: 'Work From Home' },
                 { key: 'leave', label: 'Leaves' },
               ].map((f) => (
