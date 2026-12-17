@@ -68,7 +68,9 @@ export class TaskController {
     if (finalSignoffStage?.assignee && finalSignoffStage.assignee.toString() !== actorId) {
       recipientIds.add(finalSignoffStage.assignee.toString());
     }
-    const targetUserIdsToCheck = [task.assignee?.toString(), actorId].filter(Boolean) as string[];
+    const targetUserIdsToCheck = [task.assignee?.toString(), actorId].filter(
+      (uid): uid is string => Boolean(uid) && mongoose.Types.ObjectId.isValid(uid)
+    );
     if (targetUserIdsToCheck.length > 0) {
       const relatedUsers = await User.find({ _id: { $in: targetUserIdsToCheck } })
         .select('managerId departmentId')
@@ -110,7 +112,11 @@ export class TaskController {
     const baseAppUrl = (requestOrigin || process.env.CORS_ORIGIN || 'http://localhost:3000').replace(/\/$/, '');
     const taskUrl = `${baseAppUrl}/dashboard/tasks/${task._id}`;
 
-    const recipientDocs = await User.find({ _id: { $in: Array.from(recipientIds) }, isActive: true })
+    const validRecipientIds = Array.from(recipientIds).filter((uid) =>
+      mongoose.Types.ObjectId.isValid(uid)
+    );
+    if (validRecipientIds.length === 0) return;
+    const recipientDocs = await User.find({ _id: { $in: validRecipientIds }, isActive: true })
       .select('firstName lastName email')
       .lean();
 
@@ -252,11 +258,18 @@ export class TaskController {
   } {
     const { stage, allStages, actorId, actorRole, isVisitor, requestedStatus, note } = opts;
     const ordered = [...(allStages || [])].sort((a: any, b: any) => (a.order || 0) - (b.order || 0));
-    const canFinalizeApproval = ['admin', 'manager', 'visitor'].includes(actorRole);
+    const canFinalizeApproval = ['admin', 'manager'].includes(actorRole);
     const prevStatus = stage.status || 'pending';
     const priorSubmitterId = stage.submittedBy ? stage.submittedBy.toString() : undefined;
 
     if (requestedStatus === 'pending') {
+      if (['employee', 'visitor'].includes(actorRole) && prevStatus !== 'pending') {
+        return {
+          ok: false,
+          httpStatus: 403,
+          error: 'Only a Team Lead, Manager, or Admin can return or reopen stages.',
+        };
+      }
       stage.status = 'pending';
       stage.submittedAt = undefined;
       stage.submittedBy = undefined;
@@ -306,20 +319,29 @@ export class TaskController {
 
     const cleanNote = note && String(note).trim() ? String(note).trim() : undefined;
 
-    // Role 1: Employee submits work -> waits for Team Lead or Manager acceptance
-    if (actorRole === 'employee') {
+    // Role 1: Employee / Visitor submits work -> waits for Team Lead or Manager acceptance
+    if (actorRole === 'employee' || actorRole === 'visitor') {
       if (prevStatus === 'submitted') {
         return {
           ok: false,
-          httpStatus: 400,
-          error: `Stage "${stage.title}" is already submitted and waiting for Team Lead / Manager acceptance.`,
+          httpStatus: 403,
+          error: `Stage "${stage.title}" is submitted and waiting for Team Lead / Manager acceptance.`,
+        };
+      }
+      if (prevStatus === 'completed') {
+        return {
+          ok: false,
+          httpStatus: 403,
+          error: `Stage "${stage.title}" is already accepted and marked Done.`,
         };
       }
       stage.status = 'submitted';
       stage.submittedAt = new Date();
       stage.submittedRole = 'employee';
-      if (!isVisitor && actorId) {
+      if (actorId && mongoose.Types.ObjectId.isValid(actorId)) {
         stage.submittedBy = new mongoose.Types.ObjectId(actorId);
+      } else {
+        stage.submittedBy = undefined;
       }
       if (cleanNote) stage.submissionNote = cleanNote;
       stage.completedAt = undefined;
@@ -432,7 +454,9 @@ export class TaskController {
         mimeType: a.mimeType ? String(a.mimeType) : undefined,
         fileType: TaskController.resolveAttachmentType(a.name, a.mimeType, a.url, a.fileType),
         size: Number(a.size || 0),
-        ...(uploaderId ? { uploadedBy: new mongoose.Types.ObjectId(uploaderId) } : {}),
+        ...(uploaderId && mongoose.Types.ObjectId.isValid(uploaderId)
+          ? { uploadedBy: new mongoose.Types.ObjectId(uploaderId) }
+          : {}),
         uploadedAt: new Date(),
       }));
   }
@@ -882,12 +906,12 @@ export class TaskController {
       let newlyAssignedStakeholderId: string | null = null;
 
       if (
-        req.user?.role === 'employee' &&
+        ['employee', 'visitor'].includes(req.user?.role || '') &&
         (requestedTitle !== undefined || stakeholderRole !== undefined || requestedAssignee !== undefined)
       ) {
         res.status(403).json({
           success: false,
-          message: 'Employees cannot modify stage titles, roles, or reassign stakeholders.',
+          message: 'Only Managers, Team Leads, or Admins can modify stage titles, roles, or reassign stakeholders.',
         });
         return;
       }
@@ -1398,7 +1422,7 @@ export class TaskController {
 
       // 2. Apply sequential multi-tier acceptance/completion on chosen stage
       const orderedStages = [...(task.stages || [])].sort((a: any, b: any) => (a.order || 0) - (b.order || 0));
-      const canFinalizeApproval = ['admin', 'manager', 'visitor'].includes(req.user?.role || '');
+      const canFinalizeApproval = ['admin', 'manager'].includes(req.user?.role || '');
 
       let affectedStage: any = null;
       let transitionOutcome: string | undefined;
@@ -1449,7 +1473,7 @@ export class TaskController {
                 size: savedAttachment.size,
               };
             }
-            if (note && String(note).trim()) {
+            if (note && String(note).trim() && mongoose.Types.ObjectId.isValid(userId)) {
               targetStage.comments = targetStage.comments || [];
               targetStage.comments.push({
                 userId: new mongoose.Types.ObjectId(userId),

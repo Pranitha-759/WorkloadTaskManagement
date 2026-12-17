@@ -48,7 +48,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
 }) => {
   const [task, setTask] = useState<any | null>(null);
   const { user } = useAuthStore();
-  const canManageClearance = ['admin', 'manager', 'lead', 'visitor'].includes(user?.role || '');
+  const canManageClearance = ['admin', 'manager', 'lead'].includes(user?.role || '');
   const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'details' | 'history' | 'comments'>('details');
   const [newComment, setNewComment] = useState('');
@@ -445,17 +445,29 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                               <div className="flex items-center gap-2 shrink-0">
                                 <button
                                   type="button"
-                                  disabled={isUpdating}
+                                  disabled={isUpdating || (!canManageClearance && stage.status !== 'pending')}
                                   onClick={() => handleToggleStage(stage)}
-                                  className={`px-2.5 py-1 rounded text-[11px] font-bold border transition-colors cursor-pointer ${
-                                    isDone
-                                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-200/70'
-                                      : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200'
+                                  className={`px-2.5 py-1 rounded text-[11px] font-bold border transition-colors ${
+                                    !canManageClearance && stage.status !== 'pending'
+                                      ? 'bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed'
+                                      : isDone
+                                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-200/70 cursor-pointer'
+                                      : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 cursor-pointer'
                                   }`}
                                 >
-                                  {isUpdating ? 'Saving...' : isDone ? 'Done' : 'Pending — Mark Done'}
+                                  {isUpdating
+                                    ? 'Saving...'
+                                    : isDone
+                                    ? 'Done'
+                                    : stage.status === 'submitted'
+                                    ? canManageClearance
+                                      ? 'Accept & Mark Done ✓'
+                                      : 'Awaiting Acceptance'
+                                    : canManageClearance
+                                    ? 'Pending — Mark Done'
+                                    : 'Submit for Acceptance'}
                                 </button>
-                                {(task.stages?.length || 0) > 1 && (
+                                {canManageClearance && (task.stages?.length || 0) > 1 && (
                                   <button
                                     type="button"
                                     disabled={isUpdating}

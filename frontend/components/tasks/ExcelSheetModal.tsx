@@ -78,7 +78,7 @@ export const ExcelSheetModal: React.FC<ExcelSheetModalProps> = ({
 }) => {
   const { user } = useAuthStore();
   const myId = user?._id || '';
-  const canFinalizeApproval = ['admin', 'manager', 'visitor'].includes(user?.role || '');
+  const canFinalizeApproval = ['admin', 'manager'].includes(user?.role || '');
 
   const [isLoading, setIsLoading] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);

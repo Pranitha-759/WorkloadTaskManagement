@@ -43,8 +43,8 @@ export default function TaskDetailPage() {
   const router = useRouter();
   const taskId = String(params?.id || '');
   const { user } = useAuthStore();
-  const canManageClearance = ['admin', 'manager', 'lead', 'visitor'].includes(user?.role || '');
-  const canApproveFinalTask = ['admin', 'manager', 'visitor'].includes(user?.role || '');
+  const canManageClearance = ['admin', 'manager', 'lead'].includes(user?.role || '');
+  const canApproveFinalTask = ['admin', 'manager'].includes(user?.role || '');
 
   const [task, setTask] = useState<any | null>(null);
   const [users, setUsers] = useState<any[]>([]);
@@ -254,7 +254,7 @@ export default function TaskDetailPage() {
     if (
       !explicitStatus &&
       stage.status === 'pending' &&
-      (user?.role === 'employee' || user?.role === 'lead')
+      ['employee', 'lead', 'visitor'].includes(user?.role || '')
     ) {
       openSubmitStageModal(stage);
       return;
@@ -634,10 +634,12 @@ export default function TaskDetailPage() {
                   <div className="flex items-start md:items-center gap-3 min-w-0 flex-1">
                     <button
                       type="button"
-                      disabled={isUpdating || lockedForApproval}
+                      disabled={isUpdating || lockedForApproval || (isDone && !canManageClearance)}
                       onClick={() => handleToggleStage(stage)}
                       className={`mt-0.5 md:mt-0 shrink-0 ${
-                        lockedForApproval ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                        lockedForApproval || (isDone && !canManageClearance)
+                          ? 'cursor-not-allowed opacity-60'
+                          : 'cursor-pointer'
                       }`}
                       title={
                         blockingPrevStage
@@ -647,10 +649,12 @@ export default function TaskDetailPage() {
                             ? 'Requires Manager approval'
                             : 'Only a Manager or Admin can grant approval'
                           : isDone
-                          ? 'Accepted & Marked Done ✓ (click to reopen)'
+                          ? canManageClearance
+                            ? 'Accepted & Marked Done ✓ (click to reopen)'
+                            : 'Accepted & Marked Done ✓'
                           : isSubmitted
                           ? 'Accept & auto-mark stage Done ✓'
-                          : user?.role === 'employee'
+                          : user?.role === 'employee' || user?.role === 'visitor'
                           ? 'Submit work for Team Lead / Manager acceptance'
                           : user?.role === 'lead'
                           ? 'Submit for Manager approval'
@@ -771,10 +775,10 @@ export default function TaskDetailPage() {
 
                     <button
                       type="button"
-                      disabled={isUpdating || lockedForApproval}
+                      disabled={isUpdating || lockedForApproval || (isDone && !canManageClearance)}
                       onClick={() => handleToggleStage(stage)}
                       className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
-                        lockedForApproval
+                        lockedForApproval || (isDone && !canManageClearance)
                           ? 'bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed'
                           : isDone
                           ? `${palette.badgeBg} cursor-pointer`
@@ -802,7 +806,7 @@ export default function TaskDetailPage() {
                           : 'Done ✓'
                         : isApprovalStage
                         ? 'Approve & Sign Off ✓'
-                        : user?.role === 'employee'
+                        : user?.role === 'employee' || user?.role === 'visitor'
                         ? 'Upload & Submit Work'
                         : user?.role === 'lead'
                         ? 'Submit to Manager'
