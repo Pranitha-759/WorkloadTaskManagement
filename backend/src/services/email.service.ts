@@ -51,6 +51,63 @@ export class EmailService {
   }
 
   /**
+   * Shared mail dispatcher: uses HTTPS EMAIL_WEBHOOK_URL (Google Apps Script / relay) when set
+   * so cloud hosts that block outbound SMTP (e.g. Render free tier) deliver real emails over HTTPS,
+   * otherwise uses Nodemailer SMTP.
+   */
+  private static async dispatchMail(mail: {
+    from: string;
+    to: string;
+    subject: string;
+    html: string;
+    text?: string;
+    replyTo?: string;
+  }): Promise<{ messageId: string }> {
+    const webhookUrl = (process.env.EMAIL_WEBHOOK_URL || '').trim();
+    if (webhookUrl) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
+      try {
+        const res = await fetch(webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          redirect: 'follow',
+          signal: controller.signal,
+          body: JSON.stringify({
+            secret: (process.env.EMAIL_WEBHOOK_SECRET || '').trim(),
+            to: mail.to,
+            subject: mail.subject,
+            html: mail.html,
+            text: mail.text || '',
+            replyTo: mail.replyTo || '',
+            fromName: 'WorkSphere Operations',
+          }),
+        });
+        const bodyText = await res.text();
+        let parsed: any = null;
+        try {
+          parsed = JSON.parse(bodyText);
+        } catch {
+          // Non-JSON response typically means Apps Script access is not set to "Anyone"
+        }
+        if (!res.ok || !parsed || parsed.ok === false) {
+          throw new Error(
+            parsed?.error ||
+              `Apps Script webhook failed (${res.status}) — verify Web App access is set to "Anyone"`
+          );
+        }
+        return { messageId: parsed.messageId || `webhook-${Date.now()}` };
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    const transporter = this.getTransporter();
+    const info = await transporter.sendMail(mail);
+    return { messageId: info.messageId || `smtp-${Date.now()}` };
+  }
+
+  /**
    * Send Task Assignment Email with deadline, assigner, and task details
    */
   static async sendTaskAssignmentEmail(data: TaskAssignmentEmailData): Promise<{ success: boolean; messageId?: string; simulated?: boolean }> {
@@ -232,8 +289,7 @@ Sender: ${sender}
     console.log(`======================================================\n`);
 
     try {
-      const transporter = this.getTransporter();
-      const info = await transporter.sendMail({
+      const info = await this.dispatchMail({
         from: sender,
         to: data.to,
         subject: `[WorkSphere] Task Assigned: ${data.taskTitle} (${data.taskKey}) - Due: ${formattedDueDate}`,
@@ -362,8 +418,7 @@ Sender: ${sender}
     `;
 
     try {
-      const transporter = this.getTransporter();
-      const info = await transporter.sendMail({
+      const info = await this.dispatchMail({
         from: sender,
         to: data.to,
         subject: `[Security Alert] New Sign-In to WorkSphere Portal (${data.clientIp})`,
@@ -442,8 +497,7 @@ Sender: ${sender}
     `;
 
     try {
-      const transporter = this.getTransporter();
-      const info = await transporter.sendMail({
+      const info = await this.dispatchMail({
         from: sender,
         to: deliveryTarget,
         subject: subjectLine,
@@ -538,8 +592,7 @@ Sender: ${sender}
     `;
 
     try {
-      const transporter = this.getTransporter();
-      const info = await transporter.sendMail({
+      const info = await this.dispatchMail({
         from: sender,
         to: recipient,
         replyTo: data.senderEmail,
@@ -671,8 +724,7 @@ FIRST-TIME LOGIN INSTRUCTIONS:
     `.trim();
 
     try {
-      const transporter = this.getTransporter();
-      const info = await transporter.sendMail({
+      const info = await this.dispatchMail({
         from: sender,
         to: deliveryTarget,
         subject: isDemoDomain
@@ -775,8 +827,7 @@ Requested from IP ${data.clientIp}. If you did not request this, you can safely 
     `.trim();
 
     try {
-      const transporter = this.getTransporter();
-      const info = await transporter.sendMail({
+      const info = await this.dispatchMail({
         from: sender,
         to: deliveryTarget,
         subject: isDemoDomain
@@ -889,8 +940,7 @@ Requested from IP ${data.clientIp}. If you did not request this, you can safely 
       .join('\n');
 
     try {
-      const transporter = this.getTransporter();
-      const info = await transporter.sendMail({
+      const info = await this.dispatchMail({
         from: sender,
         to: deliveryTarget,
         subject: `[WorkSphere Action Needed] Accept ${data.stageTitle} (${data.taskKey}) — ${data.submitterName}`,
