@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
-  Eye,
   ShieldAlert,
   ShieldCheck,
   Users,
@@ -208,10 +207,6 @@ export default function VisitorDashboardPage() {
             <h1 className="text-[22px] sm:text-2xl font-semibold tracking-tight text-[#172033]">
               Visitor Portal Workspace
             </h1>
-            <Badge variant="outline" className="bg-emerald-50 text-emerald-800 border-emerald-200 gap-1">
-              <Eye className="h-3 w-3" />
-              OTP Verified &bull; Full Portal Access
-            </Badge>
             <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-200 gap-1">
               <Lock className="h-3 w-3" />
               Create Profile: Admin Only
