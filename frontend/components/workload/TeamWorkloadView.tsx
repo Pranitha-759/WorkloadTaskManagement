@@ -13,12 +13,15 @@ import {
   Filter,
   Layers,
   ArrowRight,
+  ChevronRight,
   Sparkles,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Card, CardHeader, CardTitle, CardContent } from '../ui/card';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
+import { UserAvatar } from '../ui/UserAvatar';
+import { MemberWorkloadModal } from './MemberWorkloadModal';
 
 export const TeamWorkloadView: React.FC = () => {
   const [teams, setTeams] = useState<any[]>([]);
@@ -26,6 +29,7 @@ export const TeamWorkloadView: React.FC = () => {
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('');
   const [expandedTeamId, setExpandedTeamId] = useState<string | null>(null);
+  const [selectedMember, setSelectedMember] = useState<any | null>(null);
 
   const fetchTeamsWorkload = async () => {
     try {
@@ -238,9 +242,14 @@ export const TeamWorkloadView: React.FC = () => {
               {/* Expanded Member Drilldown */}
               {isExpanded && (
                 <div className="border-t border-slate-100 bg-slate-50/50 p-4 sm:p-5">
-                  <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-3">
-                    Team Members Capacity & Task Commitments
-                  </h4>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                      Team Members Capacity &amp; Task Commitments
+                    </h4>
+                    <span className="text-[11px] text-slate-500">
+                      Click any member to view active stage, location &amp; time occupied
+                    </span>
+                  </div>
 
                   {members && members.length > 0 ? (
                     <div className="overflow-x-auto">
@@ -260,10 +269,31 @@ export const TeamWorkloadView: React.FC = () => {
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                           {members.map((m: any) => (
-                            <tr key={m._id} className="hover:bg-white/80">
+                            <tr
+                              key={m._id}
+                              onClick={() => setSelectedMember(m)}
+                              role="button"
+                              tabIndex={0}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  setSelectedMember(m);
+                                }
+                              }}
+                              title={`Click to view ${m.fullName}'s location, active task stages, utilization & occupied hours`}
+                              className="group cursor-pointer hover:bg-blue-50/60 transition-colors"
+                            >
                               <td className="py-2.5 font-bold text-slate-900">
-                                <div>{m.fullName}</div>
-                                <span className="text-[10px] text-slate-400 font-normal">{m.title}</span>
+                                <div className="flex items-center gap-2.5">
+                                  <UserAvatar src={m.avatar} name={m.fullName} size="xs" />
+                                  <div>
+                                    <div className="flex items-center gap-1 group-hover:text-blue-700 transition-colors">
+                                      <span>{m.fullName}</span>
+                                      <ChevronRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-blue-600 transition-colors" />
+                                    </div>
+                                    <span className="text-[10px] text-slate-400 font-normal">{m.title}</span>
+                                  </div>
+                                </div>
                               </td>
                               <td className="py-2.5 capitalize font-medium text-slate-700">{m.roleInTeam}</td>
                               <td className="py-2.5 font-bold text-slate-800">{m.allocationPercentage}%</td>
@@ -311,6 +341,12 @@ export const TeamWorkloadView: React.FC = () => {
           );
         })}
       </div>
+
+      <MemberWorkloadModal
+        employeeId={selectedMember?._id || null}
+        preview={selectedMember}
+        onClose={() => setSelectedMember(null)}
+      />
     </div>
   );
 };

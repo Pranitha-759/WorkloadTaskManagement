@@ -18,6 +18,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '../ui/card';
 import { Dialog, DialogHeader, DialogTitle, DialogContent, DialogDescription } from '../ui/dialog';
 import { AnimatedNumber } from '../ui/AnimatedNumber';
 import { UserAvatar } from '../ui/UserAvatar';
+import { MemberWorkloadModal } from '../workload/MemberWorkloadModal';
 
 export const WorkloadHeatmap: React.FC = () => {
   const [daysRange, setDaysRange] = useState<7 | 14 | 30>(14);
@@ -31,6 +32,14 @@ export const WorkloadHeatmap: React.FC = () => {
     employeeName: string;
     title: string;
     cell: WorkloadCell;
+  } | null>(null);
+  const [selectedEmployee, setSelectedEmployee] = useState<{
+    _id: string;
+    fullName: string;
+    title?: string;
+    avatar?: string;
+    utilizationPercentage?: number;
+    workloadLevel?: string;
   } | null>(null);
 
   const fetchHeatmap = async (range: 7 | 14 | 30 = daysRange) => {
@@ -220,11 +229,26 @@ export const WorkloadHeatmap: React.FC = () => {
                   className="hover:bg-slate-50/60 transition-colors ws-fade-rise"
                 >
                   {/* Sticky Employee Name Column */}
-                  <td className="sticky left-0 bg-white z-10 px-4 py-2.5 border-r border-slate-200 font-medium">
+                  <td
+                    onClick={() =>
+                      setSelectedEmployee({
+                        _id: row.employeeId,
+                        fullName: row.employeeName,
+                        title: row.title,
+                        avatar: row.avatar,
+                        utilizationPercentage: row.weeklyAverageUtilization,
+                        workloadLevel: row.workloadLevel,
+                      })
+                    }
+                    title={`Click to view ${row.employeeName}'s work location, active stage & time occupied`}
+                    className="sticky left-0 bg-white z-10 px-4 py-2.5 border-r border-slate-200 font-medium cursor-pointer hover:bg-blue-50/50 transition-colors"
+                  >
                     <div className="flex items-center gap-2.5">
                       <UserAvatar src={row.avatar} name={row.employeeName} size="sm" />
                       <div className="truncate max-w-[140px]">
-                        <p className="font-semibold text-slate-900 truncate leading-tight">{row.employeeName}</p>
+                        <p className="font-semibold text-slate-900 hover:text-blue-700 truncate leading-tight">
+                          {row.employeeName}
+                        </p>
                         <p className="text-[10px] text-slate-400 truncate">{row.departmentName}</p>
                       </div>
                     </div>
@@ -368,6 +392,12 @@ export const WorkloadHeatmap: React.FC = () => {
           </div>
         )}
       </Dialog>
+
+      <MemberWorkloadModal
+        employeeId={selectedEmployee?._id || null}
+        preview={selectedEmployee}
+        onClose={() => setSelectedEmployee(null)}
+      />
     </div>
   );
 };

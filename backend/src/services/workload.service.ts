@@ -18,8 +18,47 @@ import {
   formatLocalDate,
 } from './capacity.service.js';
 import { ENV } from '../config/env.js';
+import { computeStageSummary, StageSummary } from '../utils/taskStages.js';
 
 export type WorkloadLevel = 'underutilized' | 'balanced' | 'near_capacity' | 'overloaded';
+
+export interface EmployeeTeamPlacement {
+  teamId: string;
+  teamName: string;
+  roleInTeam: string;
+  allocationPercentage: number;
+}
+
+export interface EmployeeTaskStageDetail {
+  _id: string;
+  key: string;
+  title: string;
+  status: string;
+  priority: string;
+  dueDate: string;
+  projectId?: string;
+  projectName?: string;
+  projectKey?: string;
+  teamName?: string;
+  estimatedHours: number;
+  remainingHours: number;
+  actualHours: number;
+  assignmentRole: 'Primary Assignee' | 'Stage Owner' | 'Primary & Stage Owner';
+  currentStage: {
+    order: number;
+    title: string;
+    status: string;
+    stakeholderRole?: string;
+    assignedToEmployee: boolean;
+  } | null;
+  employeeStages: {
+    order: number;
+    title: string;
+    status: string;
+    stakeholderRole?: string;
+  }[];
+  stageSummary: StageSummary;
+}
 
 export interface EmployeeWorkloadSummary {
   employee: {
@@ -33,6 +72,8 @@ export interface EmployeeWorkloadSummary {
     departmentName?: string;
     centreId?: string;
     centreName?: string;
+    centreLocation?: string;
+    teams: EmployeeTeamPlacement[];
   };
   metrics: {
     totalAssignedTasks: number;
@@ -42,10 +83,17 @@ export interface EmployeeWorkloadSummary {
     estimatedHours: number;
     remainingHours: number;
     actualLoggedHours: number;
+    scheduledHours: number;
+    leaveHours: number;
+    holidayHours: number;
+    occupiedHours: number;
+    freeHours: number;
     availableCapacityHours: number;
     utilizationPercentage: number;
+    totalAllocationPercentage: number;
     workloadLevel: WorkloadLevel;
   };
+  tasks: EmployeeTaskStageDetail[];
   period: {
     startDate: string;
     endDate: string;
@@ -167,15 +215,40 @@ export class WorkloadService {
     if (!user) throw new Error(`User with ID ${employeeId} not found`);
 
     const now = new Date();
-    // Default to current rolling 7 days or current month if not passed
-    const start = startDateInput ? new Date(startDateInput) : new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const end = endDateInput ? new Date(endDateInput) : new Date(now.getFullYear(), now.getMonth(), now.getDate() + 6);
+    // Default to current Mon-Sun work week so weekly utilization matches Team Workload
+    const diffToMon = now.getDay() === 0 ? -6 : 1 - now.getDay();
+    const defaultWeekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon, 0, 0, 0, 0);
+    const defaultWeekEnd = new Date(
+      defaultWeekStart.getFullYear(),
+      defaultWeekStart.getMonth(),
+      defaultWeekStart.getDate() + 6,
+      23,
+      59,
+      59,
+      999
+    );
 
-    const capacity = await CapacityService.calculateCapacity(employeeId, start, end);
+    const start = startDateInput ? new Date(startDateInput) : defaultWeekStart;
+    const end = endDateInput ? new Date(endDateInput) : defaultWeekEnd;
 
-    const tasks = await Task.find({ assignee: user._id }).lean();
-    const activeTasks = tasks.filter((t) => ['todo', 'in_progress', 'under_review', 'blocked'].includes(t.status));
-    const completedTasks = tasks.filter((t) => t.status === 'completed');
+    const [capacity, rawTasks, memberships, org] = await Promise.all([
+      CapacityService.calculateCapacity(employeeId, start, end),
+      Task.find({
+        $or: [{ assignee: user._id }, { 'stages.assignee': user._id }],
+      })
+        .populate('project', 'title key')
+        .populate('team', 'name')
+        .sort({ status: 1, dueDate: 1 })
+        .lean(),
+      TeamMembership.find({ userId: user._id, isActive: true }).populate('teamId', 'name').lean(),
+      Organization.findById(user.organizationId).lean(),
+    ]);
+
+    const uidStr = user._id.toString();
+    const primaryTasks = rawTasks.filter((t) => t.assignee?.toString() === uidStr);
+    const activeStatusSet = new Set(['todo', 'in_progress', 'under_review', 'blocked']);
+    const activeTasks = primaryTasks.filter((t) => activeStatusSet.has(t.status));
+    const completedTasks = primaryTasks.filter((t) => t.status === 'completed');
     const overdueTasks = activeTasks.filter((t) => new Date(t.dueDate) < now);
 
     let totalEst = 0;
@@ -188,7 +261,6 @@ export class WorkloadService {
       totalAct += t.actualHours || 0;
     }
 
-    const org = await Organization.findById(user.organizationId).lean();
     const thresholds = org?.workloadThresholds || {
       underutilizedMax: 69,
       balancedMax: 89,
@@ -196,6 +268,92 @@ export class WorkloadService {
     };
 
     const workloadLevel = this.categorizeWorkload(capacity.utilizationPercentage, thresholds);
+
+    const teams: EmployeeTeamPlacement[] = memberships
+      .filter((m) => Boolean(m.teamId))
+      .map((m) => ({
+        teamId: (m.teamId as any)._id?.toString() || m.teamId.toString(),
+        teamName: (m.teamId as any).name || 'Assigned Team',
+        roleInTeam: m.roleInTeam || 'member',
+        allocationPercentage: m.allocationPercentage ?? 100,
+      }));
+
+    const totalAllocationPercentage = teams.reduce((sum, t) => sum + (t.allocationPercentage || 0), 0);
+
+    // Sort active/in-flight tasks before completed/cancelled tasks
+    const statusWeight = (status: string) => {
+      if (status === 'in_progress') return 0;
+      if (status === 'under_review') return 1;
+      if (status === 'blocked') return 2;
+      if (status === 'todo') return 3;
+      if (status === 'backlog') return 4;
+      return 5;
+    };
+
+    const sortedTasks = [...rawTasks].sort((a, b) => {
+      const diff = statusWeight(a.status) - statusWeight(b.status);
+      if (diff !== 0) return diff;
+      return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+    });
+
+    const tasks: EmployeeTaskStageDetail[] = sortedTasks.map((t) => {
+      const isPrimary = t.assignee?.toString() === uidStr;
+      const orderedStages = Array.isArray(t.stages)
+        ? [...t.stages].sort((a, b) => (a.order || 0) - (b.order || 0))
+        : [];
+      const ownedStages = orderedStages.filter((s) => s.assignee?.toString() === uidStr);
+      const isStageOwner = ownedStages.length > 0;
+
+      const assignmentRole: EmployeeTaskStageDetail['assignmentRole'] =
+        isPrimary && isStageOwner
+          ? 'Primary & Stage Owner'
+          : isStageOwner
+          ? 'Stage Owner'
+          : 'Primary Assignee';
+
+      const stageSummary = computeStageSummary(t.stages, t.status);
+
+      const submittedStage = orderedStages.find((s) => s.status === 'submitted');
+      const nextPendingStage = orderedStages.find((s) => s.status === 'pending');
+      const lastStage = orderedStages.length > 0 ? orderedStages[orderedStages.length - 1] : null;
+      const activeStage = submittedStage || nextPendingStage || lastStage;
+
+      return {
+        _id: t._id.toString(),
+        key: t.key,
+        title: t.title,
+        status: t.status,
+        priority: t.priority,
+        dueDate: t.dueDate ? new Date(t.dueDate).toISOString() : '',
+        projectId: (t.project as any)?._id?.toString(),
+        projectName: (t.project as any)?.title,
+        projectKey: (t.project as any)?.key,
+        teamName: (t.team as any)?.name,
+        estimatedHours: Math.round((t.estimatedHours || 0) * 10) / 10,
+        remainingHours: Math.round((t.remainingHours || 0) * 10) / 10,
+        actualHours: Math.round((t.actualHours || 0) * 10) / 10,
+        assignmentRole,
+        currentStage: activeStage
+          ? {
+              order: activeStage.order,
+              title: activeStage.title,
+              status: activeStage.status,
+              stakeholderRole: activeStage.stakeholderRole,
+              assignedToEmployee: activeStage.assignee?.toString() === uidStr,
+            }
+          : null,
+        employeeStages: ownedStages.map((s) => ({
+          order: s.order,
+          title: s.title,
+          status: s.status,
+          stakeholderRole: s.stakeholderRole,
+        })),
+        stageSummary,
+      };
+    });
+
+    const occupiedHours = Math.round(capacity.plannedHours * 10) / 10;
+    const freeHours = Math.max(0, Math.round((capacity.availableCapacityHours - occupiedHours) * 10) / 10);
 
     return {
       employee: {
@@ -209,22 +367,31 @@ export class WorkloadService {
         departmentName: (user.departmentId as any)?.name,
         centreId: (user.centreId as any)?._id?.toString(),
         centreName: (user.centreId as any)?.name,
+        centreLocation: (user.centreId as any)?.location,
+        teams,
       },
       metrics: {
-        totalAssignedTasks: tasks.length,
+        totalAssignedTasks: primaryTasks.length,
         activeTasks: activeTasks.length,
         completedTasks: completedTasks.length,
         overdueTasks: overdueTasks.length,
         estimatedHours: Math.round(totalEst * 10) / 10,
         remainingHours: Math.round(totalRem * 10) / 10,
         actualLoggedHours: Math.round(totalAct * 10) / 10,
+        scheduledHours: capacity.scheduledHours,
+        leaveHours: capacity.leaveHours,
+        holidayHours: capacity.holidayHours,
+        occupiedHours,
+        freeHours,
         availableCapacityHours: capacity.availableCapacityHours,
         utilizationPercentage: capacity.utilizationPercentage,
+        totalAllocationPercentage,
         workloadLevel,
       },
+      tasks,
       period: {
-        startDate: start.toISOString().split('T')[0],
-        endDate: end.toISOString().split('T')[0],
+        startDate: formatLocalDate(start),
+        endDate: formatLocalDate(end),
       },
     };
   }
@@ -564,13 +731,18 @@ export class WorkloadService {
     }).lean();
 
     const now = new Date();
-    const startOfWeek = new Date(now);
-    startOfWeek.setDate(now.getDate() - now.getDay() + 1);
-    startOfWeek.setHours(0, 0, 0, 0);
+    const diffToMon = now.getDay() === 0 ? -6 : 1 - now.getDay();
+    const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon, 0, 0, 0, 0);
 
-    const endOfWeek = new Date(now);
-    endOfWeek.setDate(now.getDate() - now.getDay() + 7);
-    endOfWeek.setHours(23, 59, 59, 999);
+    const endOfWeek = new Date(
+      startOfWeek.getFullYear(),
+      startOfWeek.getMonth(),
+      startOfWeek.getDate() + 6,
+      23,
+      59,
+      59,
+      999
+    );
 
     // Pre-calculate capacity for all unique members in parallel (caches across multiple teams)
     const userCapCache = new Map<string, any>();

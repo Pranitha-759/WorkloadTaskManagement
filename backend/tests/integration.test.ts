@@ -81,6 +81,17 @@ describe('WorkSphere End-to-End API Integration Suite', () => {
     expect(res.body.data.rows.length).toBeGreaterThan(0);
     expect(res.body.data.summary.totalEmployees).toBeGreaterThan(0);
     expect(res.body.data.rows[0].cells.length).toBeGreaterThan(0);
+
+    const empId = res.body.data.rows[0].employeeId;
+    const empRes = await request(app)
+      .get(`/api/v1/workload/${empId}`)
+      .set('Authorization', `Bearer ${managerToken}`);
+
+    expect(empRes.status).toBe(200);
+    expect(empRes.body.data.employee.teams).toBeInstanceOf(Array);
+    expect(empRes.body.data.metrics.occupiedHours).toBeTypeOf('number');
+    expect(empRes.body.data.metrics.freeHours).toBeTypeOf('number');
+    expect(empRes.body.data.tasks).toBeInstanceOf(Array);
   });
 
   it('lists tasks and scopes manager tasks to their own team', async () => {
