@@ -9,7 +9,7 @@ import { NotificationService } from '../services/notification.service.js';
 import { EmailService } from '../services/email.service.js';
 import { TaskAssignmentHistory } from '../models/TaskAssignmentHistory.js';
 import { memoryCache } from '../utils/cache.js';
-import { getLeadTeamScope } from '../utils/leadScope.js';
+import { getLeadTeamScope, resolveRoleTaskScope } from '../utils/leadScope.js';
 import {
   buildDefaultStagesForStatus,
   computeStageSummary,
@@ -489,9 +489,9 @@ export class TaskController {
       } = req.query;
 
       const andClauses: any[] = [];
-      if (req.user?.role === 'employee' && req.user?._id) {
-        const empObjId = new mongoose.Types.ObjectId(req.user._id);
-        andClauses.push({ $or: [{ assignee: empObjId }, { 'stages.assignee': empObjId }] });
+      const roleScope = await resolveRoleTaskScope(req.user);
+      if (roleScope.taskFilter) {
+        andClauses.push(roleScope.taskFilter);
       }
       if (assignee) {
         andClauses.push({ $or: [{ assignee }, { 'stages.assignee': assignee }] });
@@ -522,7 +522,9 @@ export class TaskController {
       const query = andClauses.length > 0 ? { $and: andClauses } : {};
 
       const includeAttachmentUrls = req.query.includeAttachmentUrls === '1';
-      const scopeId = req.user?.role === 'employee' ? String(req.user?._id || '') : '';
+      const scopeId = ['employee', 'lead', 'manager'].includes(req.user?.role || '')
+        ? String(req.user?._id || '')
+        : '';
       const cacheKey = `tasks_list:${req.user?.organizationId || ''}:${req.user?.role || ''}:${scopeId}:${req.originalUrl}`;
       const cached = memoryCache.get(cacheKey);
       if (cached) {

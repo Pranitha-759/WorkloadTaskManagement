@@ -83,14 +83,23 @@ describe('WorkSphere End-to-End API Integration Suite', () => {
     expect(res.body.data.rows[0].cells.length).toBeGreaterThan(0);
   });
 
-  it('lists tasks and fetches unassigned task for recommendation', async () => {
-    const res = await request(app)
+  it('lists tasks and scopes manager tasks to their own team', async () => {
+    const adminRes = await request(app)
+      .get('/api/v1/tasks')
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(adminRes.status).toBe(200);
+    expect(adminRes.body.data.length).toBeGreaterThanOrEqual(50);
+
+    const managerRes = await request(app)
       .get('/api/v1/tasks')
       .set('Authorization', `Bearer ${managerToken}`);
 
-    expect(res.status).toBe(200);
-    expect(res.body.data.length).toBeGreaterThanOrEqual(50);
-    sampleTaskId = res.body.data[0]._id;
+    expect(managerRes.status).toBe(200);
+    expect(managerRes.body.data.length).toBeGreaterThan(0);
+    expect(managerRes.body.data.length).toBeLessThan(adminRes.body.data.length);
+
+    sampleTaskId = adminRes.body.data[0]._id;
   });
 
   it('calculates 4-factor explainable smart task recommendations', async () => {

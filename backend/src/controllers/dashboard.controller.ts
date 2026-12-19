@@ -14,7 +14,7 @@ import { CapacityService } from '../services/capacity.service.js';
 import { WorkloadService } from '../services/workload.service.js';
 import { memoryCache } from '../utils/cache.js';
 import { enrichTaskWithStages } from '../utils/taskStages.js';
-import { getLeadTeamScope } from '../utils/leadScope.js';
+import { getLeadTeamScope, resolveRoleTaskScope } from '../utils/leadScope.js';
 
 function computeTaskProgress(t: any): number {
   return enrichTaskWithStages(t).progress;
@@ -131,9 +131,11 @@ export class DashboardController {
       }
 
       if (user.role === 'manager') {
-        // --- Manager Dashboard Stats (Optimized Parallel Execution) ---
+        // --- Manager Dashboard Stats (Scoped to Manager's Reporting Team & Projects) ---
         const userDeptId = user.departmentId ? new mongoose.Types.ObjectId(user.departmentId) : undefined;
-        const deptFilter = userDeptId ? { departmentId: userDeptId } : {};
+        const roleScope = await resolveRoleTaskScope(user);
+        const managerMemberObjIds = roleScope.memberIds.map((id) => new mongoose.Types.ObjectId(id));
+        const managerTaskFilter = roleScope.taskFilter || {};
 
         const [
           teamMembers,
@@ -144,10 +146,16 @@ export class DashboardController {
           pendingTimesheets,
           pendingLeaves,
         ] = await Promise.all([
-          User.find({ ...deptFilter, organizationId: orgId, isActive: true }).lean(),
-          Project.find({ organizationId: orgId, status: { $ne: 'completed' } }).lean(),
-          Task.find().select('status dueDate').lean(),
-          Task.find()
+          User.find({ _id: { $in: managerMemberObjIds }, isActive: true }).lean(),
+          Project.find({
+            organizationId: orgId,
+            status: { $ne: 'completed' },
+            ...(roleScope.projectIds.length > 0
+              ? { _id: { $in: roleScope.projectIds.map((id) => new mongoose.Types.ObjectId(id)) } }
+              : { managerId: new mongoose.Types.ObjectId(user._id) }),
+          }).lean(),
+          Task.find(managerTaskFilter).select('status dueDate').lean(),
+          Task.find(managerTaskFilter)
             .select('-attachments.url -stages.submittedAttachment.url -stages.comments.imageUrl -activityHistory')
             .sort({ updatedAt: -1 })
             .limit(10)
@@ -156,15 +164,17 @@ export class DashboardController {
             .populate('project', 'title key')
             .populate('department', 'name')
             .lean(),
-          Task.find({ status: { $ne: 'completed' } })
+          Task.find({
+            $and: [managerTaskFilter, { status: { $ne: 'completed' } }],
+          })
             .select('-attachments.url -stages.submittedAttachment.url -stages.comments.imageUrl -activityHistory')
             .sort({ dueDate: 1 })
             .limit(8)
             .populate('assignee', 'firstName lastName email avatar title')
             .populate('project', 'title key')
             .lean(),
-          Timesheet.countDocuments({ status: 'submitted' }),
-          Leave.countDocuments({ status: 'pending' }),
+          Timesheet.countDocuments({ status: 'submitted', employeeId: { $in: managerMemberObjIds } }),
+          Leave.countDocuments({ status: 'pending', employeeId: { $in: managerMemberObjIds } }),
         ]);
 
         const completedTasks = allTaskStats.filter((t) => t.status === 'completed').length;
@@ -216,27 +226,18 @@ export class DashboardController {
       }
 
       if (user.role === 'lead') {
-        // --- Team Lead Dashboard Stats ---
-        const leadScope = await getLeadTeamScope(
-          user._id.toString(),
-          user.organizationId.toString(),
-          user.departmentId?.toString()
-        );
-        const teamObjectIds = leadScope.teamIds.map((id) => new mongoose.Types.ObjectId(id));
-        const memberObjectIds = leadScope.memberUserIds.map((id) => new mongoose.Types.ObjectId(id));
+        // --- Team Lead Dashboard Stats (Scoped to Supervised Team) ---
+        const roleScope = await resolveRoleTaskScope(user);
+        const teamObjectIds = roleScope.teamIds.map((id) => new mongoose.Types.ObjectId(id));
+        const memberObjectIds = roleScope.memberIds.map((id) => new mongoose.Types.ObjectId(id));
+        const leadTaskFilter = roleScope.taskFilter || {};
 
         const [teamMembers, teamTasks, pendingTimesheets, supervisedTeams] = await Promise.all([
           User.find({ _id: { $in: memberObjectIds }, isActive: true })
             .select('firstName lastName title avatar email role')
             .sort({ firstName: 1 })
             .lean(),
-          Task.find({
-            $or: [
-              ...(teamObjectIds.length > 0 ? [{ team: { $in: teamObjectIds } }] : []),
-              { assignee: { $in: memberObjectIds } },
-              { 'stages.assignee': { $in: memberObjectIds } },
-            ],
-          })
+          Task.find(leadTaskFilter)
             .select('-attachments.url -stages.submittedAttachment.url -stages.comments.imageUrl -activityHistory')
             .populate('assignee', 'firstName lastName avatar email title')
             .populate('creator', 'firstName lastName email role')
