@@ -74,7 +74,7 @@ export class DashboardController {
             .populate('project', 'title key')
             .populate('department', 'name')
             .sort({ updatedAt: -1 })
-            .limit(10)
+            .limit(100)
             .lean(),
           Department.find({ organizationId: orgId, isActive: true }).lean(),
           User.aggregate([

@@ -115,6 +115,9 @@ export const createTaskSchema = z.object({
 export const updateTaskSchema = z.object({
   title: z.string().min(3).optional(),
   description: z.string().optional(),
+  project: z.string().optional(),
+  department: z.string().optional(),
+  team: z.string().optional().nullable(),
   assignee: z.string().optional().nullable(),
   status: z
     .enum(['backlog', 'todo', 'in_progress', 'under_review', 'blocked', 'completed', 'cancelled'])

@@ -21,6 +21,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import {
   BarChart,
@@ -42,6 +44,7 @@ import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
 import { AnimatedNumber } from '../../../components/ui/AnimatedNumber';
 import { CreateUserModal } from '../../../components/admin/CreateUserModal';
+import { EditTaskModal, DeleteTaskDialog } from '../../../components/tasks/EditTaskModal';
 import { CompanyNewsCard } from '../../../components/announcements/CompanyNewsCard';
 import { TeamHierarchyTree } from '../../../components/organization/TeamHierarchyTree';
 import { UserAvatar } from '../../../components/ui/UserAvatar';
@@ -70,6 +73,8 @@ export default function AdminDashboardPage() {
 
   // Modals
   const [showCreateUser, setShowCreateUser] = useState(false);
+  const [editingTask, setEditingTask] = useState<any | null>(null);
+  const [deletingTask, setDeletingTask] = useState<any | null>(null);
   const [createdBanner, setCreatedBanner] = useState<string | null>(null);
   const [showAuditModal, setShowAuditModal] = useState(false);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
@@ -729,13 +734,14 @@ export default function AdminDashboardPage() {
                 <th className="px-4 py-2.5">Priority</th>
                 <th className="px-4 py-2.5">Status</th>
                 <th className="px-4 py-2.5 w-36">Progress</th>
-                <th className="px-5 py-2.5 text-right w-28">Due Date</th>
+                <th className="px-4 py-2.5 text-right w-28">Due Date</th>
+                <th className="px-5 py-2.5 text-right w-24">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
               {paginatedTasks.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-8 text-center text-xs text-[#94A3B8]">
+                  <td colSpan={8} className="px-5 py-8 text-center text-xs text-[#94A3B8]">
                     No tasks match your filters.
                   </td>
                 </tr>
@@ -814,13 +820,33 @@ export default function AdminDashboardPage() {
                         </div>
                       </td>
                       <td
-                        className={`px-5 py-3 text-right text-xs tabular-nums whitespace-nowrap ${
+                        className={`px-4 py-3 text-right text-xs tabular-nums whitespace-nowrap ${
                           isOverdue ? 'text-[#DC2626] font-semibold' : 'text-[#64748B]'
                         }`}
                       >
                         {t.dueDate
                           ? new Date(t.dueDate).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
                           : '—'}
+                      </td>
+                      <td className="px-5 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setEditingTask(t)}
+                            title={`Edit ${t.key}`}
+                            className="p-1.5 rounded-md text-[#64748B] hover:text-[#2563EB] hover:bg-blue-50 transition-colors cursor-pointer"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeletingTask(t)}
+                            title={`Delete ${t.key}`}
+                            className="p-1.5 rounded-md text-[#64748B] hover:text-[#DC2626] hover:bg-red-50 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -1270,6 +1296,27 @@ export default function AdminDashboardPage() {
           </Button>
         </DialogFooter>
       </Dialog>
+      <EditTaskModal
+        task={editingTask}
+        open={!!editingTask}
+        onOpenChange={(open) => !open && setEditingTask(null)}
+        onTaskUpdated={() => {
+          setCreatedBanner('Task updated successfully.');
+          setTimeout(() => setCreatedBanner(null), 4000);
+          fetchDashboard(true);
+        }}
+      />
+
+      <DeleteTaskDialog
+        task={deletingTask}
+        open={!!deletingTask}
+        onOpenChange={(open) => !open && setDeletingTask(null)}
+        onTaskDeleted={() => {
+          setCreatedBanner('Task deleted permanently.');
+          setTimeout(() => setCreatedBanner(null), 4000);
+          fetchDashboard(true);
+        }}
+      />
     </div>
   );
 }

@@ -794,6 +794,18 @@ export class TaskController {
       // Apply other fields
       if (updates.title) task.title = updates.title;
       if (updates.description !== undefined) task.description = updates.description;
+      if (updates.project && mongoose.Types.ObjectId.isValid(updates.project)) {
+        task.project = new mongoose.Types.ObjectId(updates.project);
+      }
+      if (updates.department && mongoose.Types.ObjectId.isValid(updates.department)) {
+        task.department = new mongoose.Types.ObjectId(updates.department);
+      }
+      if (updates.team !== undefined) {
+        task.team =
+          updates.team && mongoose.Types.ObjectId.isValid(updates.team)
+            ? new mongoose.Types.ObjectId(updates.team)
+            : undefined;
+      }
       if (updates.priority) task.priority = updates.priority;
       if (updates.estimatedHours) task.estimatedHours = updates.estimatedHours;
       if (updates.remainingHours !== undefined) task.remainingHours = updates.remainingHours;
@@ -1698,7 +1710,7 @@ export class TaskController {
 
   static async deleteTask(req: AuthRequest, res: Response): Promise<void> {
     try {
-      const task = await Task.findByIdAndDelete(req.params.id);
+      const task = await Task.findById(req.params.id);
       if (!task) {
         res.status(404).json({ success: false, message: 'Task not found' });
         return;
@@ -1711,6 +1723,11 @@ export class TaskController {
         });
         return;
       }
+
+      await Task.findByIdAndDelete(task._id);
+      await TaskAssignmentHistory.deleteMany({ taskId: task._id }).catch(() => null);
+      memoryCache.flush();
+
       res.status(200).json({ success: true, message: 'Task deleted successfully' });
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });

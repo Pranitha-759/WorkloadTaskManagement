@@ -168,5 +168,47 @@ describe('WorkSphere End-to-End API Integration Suite', () => {
     // If assigned to another employee, error is appropriately caught
     expect([201, 400]).toContain(res.status);
   });
+
+  it('allows admin to edit and delete a task', async () => {
+    const taskRes = await request(app)
+      .get(`/api/v1/tasks/${sampleTaskId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(taskRes.status).toBe(200);
+    const projectId = taskRes.body.data.project?._id || taskRes.body.data.project;
+    const deptId = taskRes.body.data.department?._id || taskRes.body.data.department;
+
+    const createRes = await request(app)
+      .post('/api/v1/tasks')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        title: 'Temporary Admin Editable Task',
+        project: String(projectId),
+        department: String(deptId),
+        priority: 'medium',
+        estimatedHours: 6,
+        startDate: new Date().toISOString().split('T')[0],
+        dueDate: new Date(Date.now() + 3 * 86400000).toISOString().split('T')[0],
+      });
+    expect(createRes.status).toBe(201);
+    const createdId = createRes.body.data._id;
+
+    const editRes = await request(app)
+      .patch(`/api/v1/tasks/${createdId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: 'Updated Admin Task Title', priority: 'high' });
+    expect(editRes.status).toBe(200);
+    expect(editRes.body.data.title).toBe('Updated Admin Task Title');
+    expect(editRes.body.data.priority).toBe('high');
+
+    const delRes = await request(app)
+      .delete(`/api/v1/tasks/${createdId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(delRes.status).toBe(200);
+
+    const checkDeleted = await request(app)
+      .get(`/api/v1/tasks/${createdId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(checkDeleted.status).toBe(404);
+  });
 });
 

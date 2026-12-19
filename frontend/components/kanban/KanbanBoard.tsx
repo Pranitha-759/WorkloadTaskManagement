@@ -14,6 +14,8 @@ import {
   MessageSquare,
   AlertTriangle,
   Layers,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -23,6 +25,7 @@ import { Card } from '../ui/card';
 import { UserAvatar } from '../ui/UserAvatar';
 import { SmartAssignModal } from '../smart-assign/SmartAssignModal';
 import { TaskStageStepper } from '../tasks/TaskStageStepper';
+import { EditTaskModal, DeleteTaskDialog } from '../tasks/EditTaskModal';
 
 const COLUMNS: { id: TaskStatus; label: string; dotColor: string; barColor: string }[] = [
   { id: 'todo', label: 'To Do', dotColor: 'bg-slate-400', barColor: 'bg-slate-300' },
@@ -109,8 +112,11 @@ export const KanbanBoard: React.FC = () => {
   const [priorityFilter, setPriorityFilter] = useState('');
   const [collapsedLanes, setCollapsedLanes] = useState<Record<string, boolean>>({});
 
-  // Smart assign modal state
+  // Smart assign, edit, and delete modal state
+  const canEditOrDeleteTask = ['admin', 'manager', 'visitor'].includes(user?.role || '');
   const [smartAssignTask, setSmartAssignTask] = useState<Task | null>(null);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [deletingTask, setDeletingTask] = useState<Task | null>(null);
 
   const fetchTasks = async (scopeOverride: 'team' | 'all' = managerScope) => {
     try {
@@ -265,7 +271,7 @@ export const KanbanBoard: React.FC = () => {
             {getPriorityBadge(task.priority)}
           </div>
 
-          <div onClick={(e) => e.stopPropagation()} className="shrink-0">
+          <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1 shrink-0">
             <select
               value={task.status}
               onChange={(e) => handleStatusChange(task._id, e.target.value as TaskStatus)}
@@ -277,6 +283,26 @@ export const KanbanBoard: React.FC = () => {
               <option value="blocked">Blocked</option>
               <option value="completed">Completed</option>
             </select>
+            {canEditOrDeleteTask && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setEditingTask(task)}
+                  title={`Edit ${task.key}`}
+                  className="p-1 rounded text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeletingTask(task)}
+                  title={`Delete ${task.key}`}
+                  className="p-1 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -746,16 +772,36 @@ export const KanbanBoard: React.FC = () => {
                     <td className="px-4 py-3 text-slate-500 tabular-nums">
                       {new Date(task.dueDate).toISOString().split('T')[0]}
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSmartAssignTask(task);
-                        }}
-                        className="text-xs text-slate-600 hover:text-slate-900 hover:underline font-medium"
-                      >
-                        Reassign
-                      </button>
+                    <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSmartAssignTask(task)}
+                          className="text-xs text-slate-600 hover:text-slate-900 hover:underline font-medium cursor-pointer"
+                        >
+                          Reassign
+                        </button>
+                        {canEditOrDeleteTask && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setEditingTask(task)}
+                              title={`Edit ${task.key}`}
+                              className="p-1 rounded text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletingTask(task)}
+                              title={`Delete ${task.key}`}
+                              className="p-1 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -775,6 +821,30 @@ export const KanbanBoard: React.FC = () => {
             prev.map((t) => (t._id === updatedTask._id ? { ...t, ...updatedTask } : t))
           );
           setSmartAssignTask(null);
+        }}
+      />
+
+      {/* Edit Task Modal */}
+      <EditTaskModal
+        task={editingTask}
+        open={!!editingTask}
+        onOpenChange={(open) => !open && setEditingTask(null)}
+        onTaskUpdated={(updatedTask) => {
+          setTasks((prev) =>
+            prev.map((t) => (t._id === updatedTask._id ? { ...t, ...updatedTask } : t))
+          );
+          setEditingTask(null);
+        }}
+      />
+
+      {/* Delete Task Confirmation */}
+      <DeleteTaskDialog
+        task={deletingTask}
+        open={!!deletingTask}
+        onOpenChange={(open) => !open && setDeletingTask(null)}
+        onTaskDeleted={(deletedId) => {
+          setTasks((prev) => prev.filter((t) => t._id !== deletedId));
+          setDeletingTask(null);
         }}
       />
     </div>

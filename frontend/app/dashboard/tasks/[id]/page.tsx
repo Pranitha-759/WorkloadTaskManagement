@@ -18,6 +18,7 @@ import {
   Loader2,
   MessageSquare,
   Paperclip,
+  Pencil,
   Plus,
   Send,
   Sparkles,
@@ -36,6 +37,7 @@ import { TaskStageStepper, getStagePalette } from '../../../../components/tasks/
 import { StageCommentsPanel } from '../../../../components/tasks/StageCommentsPanel';
 import { TaskAttachmentsPanel } from '../../../../components/tasks/TaskAttachmentsPanel';
 import { SmartAssignModal } from '../../../../components/smart-assign/SmartAssignModal';
+import { EditTaskModal, DeleteTaskDialog } from '../../../../components/tasks/EditTaskModal';
 import { useAuthStore } from '../../../../store/useAuthStore';
 
 export default function TaskDetailPage() {
@@ -62,6 +64,8 @@ export default function TaskDetailPage() {
   const [newComment, setNewComment] = useState('');
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
   const [isSmartAssignOpen, setIsSmartAssignOpen] = useState(false);
+  const [isEditTaskOpen, setIsEditTaskOpen] = useState(false);
+  const [isDeleteTaskOpen, setIsDeleteTaskOpen] = useState(false);
 
   // Stage deliverable upload & submission modal state (for Employees & Team Leads)
   const [submitModalStage, setSubmitModalStage] = useState<any | null>(null);
@@ -486,6 +490,29 @@ export default function TaskDetailPage() {
               <Sparkles className="h-3.5 w-3.5" />
               Smart Assign Lead
             </Button>
+          )}
+
+          {canApproveFinalTask && (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setIsEditTaskOpen(true)}
+                className="text-xs gap-1.5 text-blue-700 border-blue-200 hover:bg-blue-50"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Edit Task
+              </Button>
+              <Button
+                size="sm"
+                variant="danger"
+                onClick={() => setIsDeleteTaskOpen(true)}
+                className="text-xs gap-1.5"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete Task
+              </Button>
+            </>
           )}
 
           <a
@@ -1394,6 +1421,23 @@ export default function TaskDetailPage() {
           </div>
         </div>
       )}
+      <EditTaskModal
+        task={task}
+        open={isEditTaskOpen}
+        onOpenChange={setIsEditTaskOpen}
+        onTaskUpdated={(updatedTask) => {
+          setTask((prev: any) => ({ ...prev, ...updatedTask }));
+        }}
+      />
+
+      <DeleteTaskDialog
+        task={task}
+        open={isDeleteTaskOpen}
+        onOpenChange={setIsDeleteTaskOpen}
+        onTaskDeleted={() => {
+          router.push('/dashboard/tasks');
+        }}
+      />
     </div>
   );
 }
