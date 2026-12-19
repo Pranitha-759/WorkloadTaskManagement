@@ -383,7 +383,7 @@ export const seedDatabase = async () => {
 
     // Hash password for insertMany where pre('save') hook does not run automatically
     const defaultHashedPassword = await bcrypt.hash('Password@123', 10);
-    const khushiManagerPassword = await bcrypt.hash('Manager@123', 10);
+    const khushiManagerPassword = await bcrypt.hash('Khushi@3', 10);
 
     // 4 other managers / leads to fulfill criteria
     const otherManagers = await User.insertMany([
