@@ -31,12 +31,14 @@ export default function ManagerDashboardPage() {
   const [stats, setStats] = useState<any>(null);
   const [centres, setCentres] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [taskScope, setTaskScope] = useState<'team' | 'all'>('team');
+  const [isSwitchingScope, setIsSwitchingScope] = useState(false);
   const [taskViewTab, setTaskViewTab] = useState<'deadlines' | 'all'>('deadlines');
 
-  const loadDashboard = (forceFresh = false) => {
+  const loadDashboard = (forceFresh = false, scopeOverride: 'team' | 'all' = taskScope) => {
     const opts = forceFresh ? { noCache: true } : { swr: true };
     Promise.all([
-      api.get('/dashboard/stats', opts).then((res: any) => {
+      api.get(`/dashboard/stats?scope=${scopeOverride}`, opts).then((res: any) => {
         if (res.success) setStats(res.data);
       }),
       api.get('/centres/summary', { ttlMs: 60000, swr: true }).then((res: any) => {
@@ -44,15 +46,25 @@ export default function ManagerDashboardPage() {
       }),
     ])
       .catch((err) => console.error(err))
-      .finally(() => setIsLoading(false));
+      .finally(() => {
+        setIsLoading(false);
+        setIsSwitchingScope(false);
+      });
   };
 
   useEffect(() => {
-    loadDashboard(false);
-    const onRefresh = () => loadDashboard(true);
+    loadDashboard(false, taskScope);
+    const onRefresh = () => loadDashboard(true, taskScope);
     window.addEventListener('worksphere:refresh', onRefresh);
     return () => window.removeEventListener('worksphere:refresh', onRefresh);
-  }, []);
+  }, [taskScope]);
+
+  const handleTaskScopeChange = (nextScope: 'team' | 'all') => {
+    if (nextScope === taskScope) return;
+    setIsSwitchingScope(true);
+    setTaskScope(nextScope);
+    setTaskViewTab(nextScope === 'all' ? 'all' : 'deadlines');
+  };
 
   if (isLoading) {
     return (
@@ -63,6 +75,7 @@ export default function ManagerDashboardPage() {
   }
 
   const overview = stats?.overview || {};
+  const scopedProjects = stats?.projects || [];
   const deadlines = stats?.upcomingDeadlines || [];
   const recentTasks = stats?.recentTasks || [];
   const displayTasks = taskViewTab === 'deadlines' ? deadlines : recentTasks;
@@ -78,11 +91,31 @@ export default function ManagerDashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button href="/dashboard/organization" size="sm" variant="sky" className="gap-1.5">
+          <Button
+            type="button"
+            size="sm"
+            variant={taskScope === 'team' ? 'default' : 'outline'}
+            onClick={() => handleTaskScopeChange('team')}
+            className="gap-1.5 whitespace-nowrap"
+          >
+            <Users className="h-3.5 w-3.5" />
+            <span>My Team Tasks</span>
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={taskScope === 'all' ? 'default' : 'outline'}
+            onClick={() => handleTaskScopeChange('all')}
+            className="gap-1.5 whitespace-nowrap"
+          >
+            <Layers className="h-3.5 w-3.5" />
+            <span>All Tasks</span>
+          </Button>
+          <Button href="/dashboard/organization" size="sm" variant="sky" className="gap-1.5 whitespace-nowrap">
             <MapPin className="h-3.5 w-3.5" />
             <span>Branch Locations</span>
           </Button>
-          <Button href="/dashboard/workload" size="sm" variant="success" className="gap-1.5">
+          <Button href="/dashboard/workload" size="sm" variant="success" className="gap-1.5 whitespace-nowrap">
             <Activity className="h-3.5 w-3.5" />
             <span>Workload Heatmap</span>
           </Button>
@@ -125,39 +158,95 @@ export default function ManagerDashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Sprint Tasks & Progress Table */}
         <Card className="lg:col-span-2 min-w-0 overflow-hidden">
-          <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#E2E8F0] px-5 py-3.5 gap-2">
-            <div>
-              <CardTitle className="text-[15px] font-semibold text-[#172033]">
-                Cross-Role Task Visibility &amp; Progress
-              </CardTitle>
-              <p className="text-xs text-[#64748B]">
-                Tasks assigned across Admin, Leads, and Managers with completion progress
-              </p>
+          <CardHeader className="border-b border-[#E2E8F0] px-5 py-3.5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-2">
+                  <CardTitle className="text-[15px] font-semibold text-[#172033]">
+                    {taskScope === 'team' ? 'My Team Projects & Tasks' : 'All Portal Tasks & Projects'}
+                  </CardTitle>
+                  {isSwitchingScope && (
+                    <span className="text-[11px] font-medium text-[#2563EB]">Updating...</span>
+                  )}
+                </div>
+                <p className="text-xs text-[#64748B]">
+                  {taskScope === 'team'
+                    ? 'Showing only projects and tasks assigned to your reporting team'
+                    : 'Showing all tasks across every project and team in the portal'}
+                </p>
+              </div>
+
+              {/* Separate Scope Buttons + Deadline/All Sub-toggle */}
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                <div className="flex items-center gap-1 bg-[#F5F7FA] p-1 rounded-md border border-[#E2E8F0] text-xs font-medium">
+                  <button
+                    type="button"
+                    onClick={() => handleTaskScopeChange('team')}
+                    className={`px-2.5 py-1 rounded transition-colors cursor-pointer ${
+                      taskScope === 'team'
+                        ? 'bg-[#1E3A8A] text-white shadow-xs font-semibold'
+                        : 'text-[#64748B] hover:text-[#172033]'
+                    }`}
+                  >
+                    My Team Tasks
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleTaskScopeChange('all')}
+                    className={`px-2.5 py-1 rounded transition-colors cursor-pointer ${
+                      taskScope === 'all'
+                        ? 'bg-[#1E3A8A] text-white shadow-xs font-semibold'
+                        : 'text-[#64748B] hover:text-[#172033]'
+                    }`}
+                  >
+                    All Tasks
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1 bg-[#F5F7FA] p-1 rounded-md border border-[#E2E8F0] text-xs font-medium">
+                  <button
+                    type="button"
+                    onClick={() => setTaskViewTab('deadlines')}
+                    className={`px-2.5 py-1 rounded transition-colors cursor-pointer ${
+                      taskViewTab === 'deadlines'
+                        ? 'bg-white text-[#172033] shadow-xs font-semibold'
+                        : 'text-[#64748B] hover:text-[#172033]'
+                    }`}
+                  >
+                    Deadlines ({deadlines.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTaskViewTab('all')}
+                    className={`px-2.5 py-1 rounded transition-colors cursor-pointer ${
+                      taskViewTab === 'all'
+                        ? 'bg-white text-[#172033] shadow-xs font-semibold'
+                        : 'text-[#64748B] hover:text-[#172033]'
+                    }`}
+                  >
+                    {taskScope === 'team' ? `Team List (${recentTasks.length})` : `All Portal (${recentTasks.length})`}
+                  </button>
+                </div>
+              </div>
             </div>
 
-            {/* Toggle between approaching deadlines and all recent tasks */}
-            <div className="flex items-center gap-1 bg-[#F5F7FA] p-1 rounded-md border border-[#E2E8F0] text-xs font-medium self-start sm:self-auto">
-              <button
-                onClick={() => setTaskViewTab('deadlines')}
-                className={`px-2.5 py-1 rounded transition-colors cursor-pointer ${
-                  taskViewTab === 'deadlines'
-                    ? 'bg-white text-[#172033] shadow-xs font-semibold'
-                    : 'text-[#64748B] hover:text-[#172033]'
-                }`}
-              >
-                Approaching Deadlines ({deadlines.length})
-              </button>
-              <button
-                onClick={() => setTaskViewTab('all')}
-                className={`px-2.5 py-1 rounded transition-colors cursor-pointer ${
-                  taskViewTab === 'all'
-                    ? 'bg-white text-[#172033] shadow-xs font-semibold'
-                    : 'text-[#64748B] hover:text-[#172033]'
-                }`}
-              >
-                Recent Assigned ({recentTasks.length})
-              </button>
-            </div>
+            {scopedProjects.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                <span className="text-[11px] font-medium text-[#64748B] mr-1">
+                  {taskScope === 'team' ? 'Team Projects:' : 'Portal Projects:'}
+                </span>
+                {scopedProjects.map((proj: any) => (
+                  <Link
+                    key={proj._id}
+                    href={`/dashboard/tasks?scope=${taskScope}`}
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 transition-colors"
+                  >
+                    <Briefcase className="h-3 w-3" />
+                    <span>{proj.title || proj.key}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
           </CardHeader>
           <CardContent className="p-0 overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-left text-[13px]">
@@ -263,9 +352,14 @@ export default function ManagerDashboardPage() {
           </CardContent>
           <div className="px-4 py-3 border-t border-[#E2E8F0] bg-[#F5F7FA] flex justify-between items-center text-xs">
             <span className="text-[#64748B]">
-              Active operational tasks &amp; deadlines
+              {taskScope === 'team'
+                ? 'Showing only your reporting team projects & tasks'
+                : 'Showing all organization portal tasks'}
             </span>
-            <Link href="/dashboard/tasks" className="text-[#2563EB] font-medium hover:underline flex items-center gap-1">
+            <Link
+              href={`/dashboard/tasks?scope=${taskScope}`}
+              className="text-[#2563EB] font-medium hover:underline flex items-center gap-1"
+            >
               Open Task Board <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -305,7 +399,7 @@ export default function ManagerDashboardPage() {
                 </li>
               </ul>
               <div className="pt-2">
-                <Button href="/dashboard/tasks" variant="outline" size="sm" className="w-full">
+                <Button href={`/dashboard/tasks?scope=${taskScope}`} variant="outline" size="sm" className="w-full">
                   Assign Tasks from Task Board
                 </Button>
               </div>

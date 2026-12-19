@@ -489,9 +489,18 @@ export class TaskController {
       } = req.query;
 
       const andClauses: any[] = [];
-      const roleScope = await resolveRoleTaskScope(req.user);
-      if (roleScope.taskFilter) {
-        andClauses.push(roleScope.taskFilter);
+      const requestedScope = String(req.query.scope || '').toLowerCase();
+      const allowManagerAllScope = req.user?.role === 'manager' && requestedScope === 'all';
+      if (allowManagerAllScope) {
+        if (req.user?.organizationId) {
+          const orgProjectIds = await Project.find({ organizationId: req.user.organizationId }).distinct('_id');
+          andClauses.push({ project: { $in: orgProjectIds } });
+        }
+      } else {
+        const roleScope = await resolveRoleTaskScope(req.user);
+        if (roleScope.taskFilter) {
+          andClauses.push(roleScope.taskFilter);
+        }
       }
       if (assignee) {
         andClauses.push({ $or: [{ assignee }, { 'stages.assignee': assignee }] });

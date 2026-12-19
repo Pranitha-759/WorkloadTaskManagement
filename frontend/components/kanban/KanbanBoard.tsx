@@ -13,8 +13,10 @@ import {
   ChevronRight,
   MessageSquare,
   AlertTriangle,
+  Layers,
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { useAuthStore } from '../../store/useAuthStore';
 import { Task, TaskStatus } from '../../types';
 import { Badge } from '../ui/badge';
 import { Card } from '../ui/card';
@@ -88,6 +90,15 @@ function getProgressBarTone(status: TaskStatus): string {
 
 export const KanbanBoard: React.FC = () => {
   const router = useRouter();
+  const { user } = useAuthStore();
+  const isManager = user?.role === 'manager';
+  const [managerScope, setManagerScope] = useState<'team' | 'all'>(() => {
+    if (typeof window !== 'undefined') {
+      const param = new URLSearchParams(window.location.search).get('scope');
+      if (param === 'all') return 'all';
+    }
+    return 'team';
+  });
   const [tasks, setTasks] = useState<Task[]>([]);
   const [centres, setCentres] = useState<any[]>([]);
   const [centreFilter, setCentreFilter] = useState('');
@@ -101,11 +112,12 @@ export const KanbanBoard: React.FC = () => {
   // Smart assign modal state
   const [smartAssignTask, setSmartAssignTask] = useState<Task | null>(null);
 
-  const fetchTasks = async () => {
+  const fetchTasks = async (scopeOverride: 'team' | 'all' = managerScope) => {
     try {
       setIsLoading(true);
+      const tasksEndpoint = isManager ? `/tasks?scope=${scopeOverride}` : '/tasks';
       const [tasksRes, centresRes]: [any, any] = await Promise.all([
-        api.get('/tasks'),
+        api.get(tasksEndpoint),
         api.get('/centres').catch(() => ({ data: [] })),
       ]);
       if (tasksRes.success) {
@@ -122,11 +134,11 @@ export const KanbanBoard: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchTasks();
-    const onRefresh = () => fetchTasks();
+    fetchTasks(managerScope);
+    const onRefresh = () => fetchTasks(managerScope);
     window.addEventListener('worksphere:refresh', onRefresh);
     return () => window.removeEventListener('worksphere:refresh', onRefresh);
-  }, []);
+  }, [managerScope, isManager]);
 
   const handleStatusChange = async (taskId: string, newStatus: TaskStatus) => {
     try {
@@ -411,6 +423,35 @@ export const KanbanBoard: React.FC = () => {
                 </option>
               ))}
             </select>
+          )}
+
+          {isManager && (
+            <div className="flex items-center gap-1.5 bg-slate-100 p-0.5 rounded-md border border-slate-200">
+              <button
+                type="button"
+                onClick={() => setManagerScope('team')}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  managerScope === 'team'
+                    ? 'bg-[#1E3A8A] text-white shadow-xs font-semibold'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" />
+                My Team Tasks
+              </button>
+              <button
+                type="button"
+                onClick={() => setManagerScope('all')}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  managerScope === 'all'
+                    ? 'bg-[#1E3A8A] text-white shadow-xs font-semibold'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Layers className="h-3.5 w-3.5" />
+                All Tasks
+              </button>
+            </div>
           )}
         </div>
 

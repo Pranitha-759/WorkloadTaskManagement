@@ -38,7 +38,8 @@ export class DashboardController {
       endOfWeek.setHours(23, 59, 59, 999);
 
       // Fast In-Memory Cache Check (1ms instant response)
-      const cacheKey = `dash_stats:${user.role}:${user._id}`;
+      const scopeParam = req.query.scope === 'all' ? 'all' : 'team';
+      const cacheKey = `dash_stats:${user.role}:${user._id}:${scopeParam}`;
       const cached = memoryCache.get(cacheKey);
       if (cached) {
         res.status(200).json(cached);
@@ -131,11 +132,17 @@ export class DashboardController {
       }
 
       if (user.role === 'manager') {
-        // --- Manager Dashboard Stats (Scoped to Manager's Reporting Team & Projects) ---
+        // --- Manager Dashboard Stats (Supports 'team' default or 'all' portal-wide view) ---
         const userDeptId = user.departmentId ? new mongoose.Types.ObjectId(user.departmentId) : undefined;
         const roleScope = await resolveRoleTaskScope(user);
         const managerMemberObjIds = roleScope.memberIds.map((id) => new mongoose.Types.ObjectId(id));
-        const managerTaskFilter = roleScope.taskFilter || {};
+        const isAllPortalScope = scopeParam === 'all';
+        const orgProjectIds = isAllPortalScope
+          ? await Project.find({ organizationId: orgId }).distinct('_id')
+          : [];
+        const activeTaskFilter = isAllPortalScope
+          ? { project: { $in: orgProjectIds } }
+          : roleScope.taskFilter || {};
 
         const [
           teamMembers,
@@ -147,30 +154,35 @@ export class DashboardController {
           pendingLeaves,
         ] = await Promise.all([
           User.find({ _id: { $in: managerMemberObjIds }, isActive: true }).lean(),
-          Project.find({
-            organizationId: orgId,
-            status: { $ne: 'completed' },
-            ...(roleScope.projectIds.length > 0
-              ? { _id: { $in: roleScope.projectIds.map((id) => new mongoose.Types.ObjectId(id)) } }
-              : { managerId: new mongoose.Types.ObjectId(user._id) }),
-          }).lean(),
-          Task.find(managerTaskFilter).select('status dueDate').lean(),
-          Task.find(managerTaskFilter)
+          Project.find(
+            isAllPortalScope
+              ? { organizationId: orgId, status: { $ne: 'completed' } }
+              : {
+                  organizationId: orgId,
+                  status: { $ne: 'completed' },
+                  ...(roleScope.projectIds.length > 0
+                    ? { _id: { $in: roleScope.projectIds.map((id) => new mongoose.Types.ObjectId(id)) } }
+                    : { managerId: new mongoose.Types.ObjectId(user._id) }),
+                }
+          ).lean(),
+          Task.find(activeTaskFilter).select('status dueDate').lean(),
+          Task.find(activeTaskFilter)
             .select('-attachments.url -stages.submittedAttachment.url -stages.comments.imageUrl -activityHistory')
             .sort({ updatedAt: -1 })
-            .limit(10)
+            .limit(isAllPortalScope ? 100 : 30)
             .populate('assignee', 'firstName lastName email avatar title')
             .populate('creator', 'firstName lastName email role')
             .populate('project', 'title key')
             .populate('department', 'name')
             .lean(),
           Task.find({
-            $and: [managerTaskFilter, { status: { $ne: 'completed' } }],
+            $and: [activeTaskFilter, { status: { $ne: 'completed' } }],
           })
             .select('-attachments.url -stages.submittedAttachment.url -stages.comments.imageUrl -activityHistory')
             .sort({ dueDate: 1 })
-            .limit(8)
+            .limit(isAllPortalScope ? 25 : 15)
             .populate('assignee', 'firstName lastName email avatar title')
+            .populate('creator', 'firstName lastName email role')
             .populate('project', 'title key')
             .lean(),
           Timesheet.countDocuments({ status: 'submitted', employeeId: { $in: managerMemberObjIds } }),
@@ -218,6 +230,7 @@ export class DashboardController {
             projects: activeProjects,
             recentTasks,
             upcomingDeadlines,
+            taskScope: scopeParam,
           },
         };
         memoryCache.set(cacheKey, responseData, 20);

@@ -110,6 +110,13 @@ describe('WorkSphere End-to-End API Integration Suite', () => {
     expect(managerRes.body.data.length).toBeGreaterThan(0);
     expect(managerRes.body.data.length).toBeLessThan(adminRes.body.data.length);
 
+    const managerAllRes = await request(app)
+      .get('/api/v1/tasks?scope=all')
+      .set('Authorization', `Bearer ${managerToken}`);
+
+    expect(managerAllRes.status).toBe(200);
+    expect(managerAllRes.body.data.length).toBe(adminRes.body.data.length);
+
     sampleTaskId = adminRes.body.data[0]._id;
   });
 
