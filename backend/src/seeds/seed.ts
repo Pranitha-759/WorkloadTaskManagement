@@ -383,20 +383,21 @@ export const seedDatabase = async () => {
 
     // Hash password for insertMany where pre('save') hook does not run automatically
     const defaultHashedPassword = await bcrypt.hash('Password@123', 10);
+    const khushiManagerPassword = await bcrypt.hash('Manager@123', 10);
 
     // 4 other managers / leads to fulfill criteria
     const otherManagers = await User.insertMany([
       {
-        email: 'srinivas.rao@worksphere.io',
-        password: defaultHashedPassword,
-        firstName: 'Srinivas',
-        lastName: 'Rao',
+        email: 'khushibhadana404@gmail.com',
+        password: khushiManagerPassword,
+        firstName: 'Khushi',
+        lastName: 'Bhadana',
         role: 'manager',
         title: 'QA Director',
         organizationId: org._id,
         centreId: centreNOI._id,
         departmentId: deptQA._id,
-        avatar: '/avatars/indian-m2.jpg',
+        avatar: '/avatars/indian-f4.jpg',
       },
       {
         email: 'nitish.naidu@worksphere.io',
