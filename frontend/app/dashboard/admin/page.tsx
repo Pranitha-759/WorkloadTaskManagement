@@ -348,40 +348,60 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <h1 className="text-[22px] sm:text-2xl font-semibold tracking-tight text-[#172033]">
             Administration Overview
           </h1>
-          <p className="text-[13px] text-[#64748B] mt-0.5">
+          <p className="text-[13px] text-[#64748B] mt-0.5 truncate">
             Organization workforce telemetry, branch departments, capacity utilization, and task progress
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button href="/dashboard/organization" size="sm" variant="outline" className="gap-1.5">
-            <Building2 className="h-3.5 w-3.5 text-[#64748B]" />
+        <div className="flex flex-nowrap items-center gap-2 shrink-0 overflow-x-auto max-w-full pb-0.5 lg:pb-0">
+          <Button
+            href="/dashboard/organization"
+            size="sm"
+            variant="outline"
+            className="gap-1.5 h-8 px-2.5 text-xs whitespace-nowrap shrink-0"
+          >
+            <Building2 className="h-3.5 w-3.5 text-[#64748B] shrink-0" />
             <span>Branches &amp; Directory</span>
           </Button>
-          <Button size="sm" variant="outline" onClick={openAuditModal} className="gap-1.5">
-            <History className="h-3.5 w-3.5 text-[#64748B]" />
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={openAuditModal}
+            className="gap-1.5 h-8 px-2.5 text-xs whitespace-nowrap shrink-0"
+          >
+            <History className="h-3.5 w-3.5 text-[#64748B] shrink-0" />
             <span>Audit Trail</span>
           </Button>
-          <Button size="sm" variant="secondary" onClick={openProjectModal} className="gap-1.5">
-            <Plus className="h-3.5 w-3.5" />
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={openProjectModal}
+            className="gap-1.5 h-8 px-2.5 text-xs whitespace-nowrap shrink-0"
+          >
+            <Plus className="h-3.5 w-3.5 shrink-0" />
             <span>New Project</span>
           </Button>
           {isRealAdmin ? (
-            <Button size="sm" variant="default" onClick={() => setShowCreateUser(true)} className="gap-1.5">
-              <UserPlus className="h-3.5 w-3.5" />
+            <Button
+              size="sm"
+              variant="default"
+              onClick={() => setShowCreateUser(true)}
+              className="gap-1.5 h-8 px-2.5 text-xs whitespace-nowrap shrink-0"
+            >
+              <UserPlus className="h-3.5 w-3.5 shrink-0" />
               <span>Create Profile</span>
             </Button>
           ) : (
             <span
-              className="inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium bg-amber-50 border border-amber-200 text-[#D97706] rounded-md"
+              className="inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium bg-amber-50 border border-amber-200 text-[#D97706] rounded-md whitespace-nowrap shrink-0"
               title="Only Administrators can create user profiles"
             >
-              <ShieldAlert className="h-3.5 w-3.5" />
+              <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
               Admin Only
             </span>
           )}
