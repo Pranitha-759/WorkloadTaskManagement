@@ -820,7 +820,7 @@ export default function TeamChatPage() {
                     type="button"
                     disabled={isSending || (!draftText.trim() && attachments.length === 0)}
                     onClick={() => handleSend()}
-                    className="ws-btn-light-orange inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-[#FFEDD5] hover:bg-[#FED7AA] border border-[#FDBA74] disabled:opacity-50 text-[#9A3412] text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-50 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
                   >
                     {isSending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
                     Send

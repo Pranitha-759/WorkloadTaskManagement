@@ -389,7 +389,7 @@ export default function AdminDashboardPage() {
           {isRealAdmin ? (
             <Button
               size="sm"
-              variant="default"
+              variant="leaf"
               onClick={() => setShowCreateUser(true)}
               className="gap-1.5 h-8 px-2.5 text-xs whitespace-nowrap shrink-0"
             >

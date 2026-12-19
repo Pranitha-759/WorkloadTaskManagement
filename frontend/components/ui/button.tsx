@@ -10,17 +10,18 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'ws-btn-light-orange bg-[#FFEDD5] text-[#9A3412] border border-[#FDBA74] hover:bg-[#FED7AA] hover:border-[#FB923C] shadow-[0_1px_2px_rgba(154,52,18,0.08)]',
-        success: 'ws-btn-sage bg-[#DCFCE7] text-[#166534] border border-[#86EFAC] hover:bg-[#BBF7D0] hover:border-[#4ADE80] shadow-[0_1px_2px_rgba(22,101,52,0.08)]',
-        teal: 'ws-btn-eucalyptus bg-[#CCFBF1] text-[#115E59] border border-[#5EEAD4] hover:bg-[#99F6E4] hover:border-[#2DD4BF] shadow-[0_1px_2px_rgba(17,94,89,0.08)]',
-        sky: 'ws-btn-sky bg-[#E0F2FE] text-[#075985] border border-[#7DD3FC] hover:bg-[#BAE6FD] hover:border-[#38BDF8] shadow-[0_1px_2px_rgba(7,89,133,0.08)]',
-        amber: 'ws-btn-sand bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D] hover:bg-[#FDE68A] hover:border-[#F59E0B] shadow-[0_1px_2px_rgba(146,64,14,0.08)]',
-        lavender: 'ws-btn-lavender bg-[#EDE9FE] text-[#5B21B6] border border-[#C4B5FD] hover:bg-[#DDD6FE] hover:border-[#A78BFA] shadow-[0_1px_2px_rgba(91,33,182,0.08)]',
-        accent: 'ws-btn-eucalyptus bg-[#CCFBF1] text-[#115E59] border border-[#5EEAD4] hover:bg-[#99F6E4] hover:border-[#2DD4BF] shadow-[0_1px_2px_rgba(17,94,89,0.08)]',
-        secondary: 'ws-btn-stone border border-[#CBD5E1] bg-[#F1F5F9] text-[#334155] hover:bg-[#E2E8F0]',
+        default: 'bg-[#C2410C] text-white hover:bg-[#9A3412] shadow-[0_1px_2px_rgba(23,36,58,0.14)]',
+        leaf: 'bg-[#65A30D] text-white hover:bg-[#4D7C0F] shadow-[0_1px_2px_rgba(23,36,58,0.14)]',
+        success: 'bg-[#15803D] text-white hover:bg-[#166534] shadow-[0_1px_2px_rgba(23,36,58,0.14)]',
+        teal: 'bg-[#0F766E] text-white hover:bg-[#115E59] shadow-[0_1px_2px_rgba(23,36,58,0.14)]',
+        sky: 'bg-[#0369A1] text-white hover:bg-[#075985] shadow-[0_1px_2px_rgba(23,36,58,0.14)]',
+        amber: 'bg-[#B45309] text-white hover:bg-[#92400E] shadow-[0_1px_2px_rgba(23,36,58,0.14)]',
+        lavender: 'bg-[#5B21B6] text-white hover:bg-[#4C1D95] shadow-[0_1px_2px_rgba(23,36,58,0.14)]',
+        accent: 'bg-[#0F766E] text-white hover:bg-[#115E59] shadow-[0_1px_2px_rgba(23,36,58,0.14)]',
+        secondary: 'bg-[#334155] text-white hover:bg-[#1E293B] shadow-[0_1px_2px_rgba(23,36,58,0.12)]',
         outline: 'border border-[#E2E8F0] bg-white hover:border-slate-300 hover:bg-[#F5F7FA] text-[#172033]',
         ghost: 'hover:bg-slate-100 text-[#64748B] hover:text-[#172033]',
-        danger: 'ws-btn-coral bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5] hover:bg-[#FECACA] hover:border-[#F87171] shadow-[0_1px_2px_rgba(153,27,27,0.08)]',
+        danger: 'bg-[#B91C1C] text-white hover:bg-[#991B1B] shadow-[0_1px_2px_rgba(23,36,58,0.14)]',
         link: 'text-[#2563EB] hover:text-[#1D4ED8] underline-offset-4 hover:underline p-0 h-auto',
       },
       size: {

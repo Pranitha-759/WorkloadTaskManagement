@@ -235,7 +235,7 @@ export default function OrganizationPage() {
             {isAdmin ? (
               <Button
                 size="sm"
-                variant="default"
+                variant="leaf"
                 onClick={() => setIsCreateUserOpen(true)}
                 className="gap-1.5 text-xs"
               >
