@@ -84,11 +84,6 @@ export const TeamHierarchyTree: React.FC<{ compact?: boolean }> = ({ compact = f
         .then((res: any) => {
           if (res.success && res.data) {
             setTreeData(res.data);
-            if (res.data.managers?.length > 0) {
-              setExpandedManagers((prev) =>
-                Object.keys(prev).length > 0 ? prev : { [res.data.managers[0]._id]: true }
-              );
-            }
           }
         })
         .catch((err) => console.error('Failed to load team tree', err))
