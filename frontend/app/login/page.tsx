@@ -572,8 +572,8 @@ export default function LoginPage() {
 
             <Button
               type="submit"
-              variant="teal"
-              className="w-full h-10 gap-2 font-medium"
+              variant="default"
+              className="w-full h-10 gap-2 font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white"
               isLoading={isLoading}
               disabled={otpRemainingSec === 0 || isLoading}
             >
@@ -697,8 +697,8 @@ export default function LoginPage() {
 
                   <Button
                     type="submit"
-                    variant="teal"
-                    className="w-full h-10 gap-2 font-medium"
+                    variant="default"
+                    className="w-full h-10 gap-2 font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white"
                     isLoading={isLoading}
                   >
                     <span>Send Visitor OTP</span>
@@ -785,8 +785,8 @@ export default function LoginPage() {
 
                   <Button
                     type="submit"
-                    variant="teal"
-                    className="w-full h-10 font-medium"
+                    variant="default"
+                    className="w-full h-10 font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white"
                     isLoading={isLoading}
                   >
                     Sign In
