@@ -10,7 +10,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-[#2563EB] text-white hover:bg-[#1D4ED8] shadow-[0_1px_2px_rgba(23,36,58,0.12)]',
+        default: 'bg-[#1E3A8A] text-white hover:bg-[#172554] shadow-[0_1px_2px_rgba(23,36,58,0.16)]',
         leaf: 'bg-[#65A30D] text-white hover:bg-[#4D7C0F] shadow-[0_1px_2px_rgba(23,36,58,0.12)]',
         success: 'bg-[#16A34A] text-white hover:bg-[#15803D] shadow-[0_1px_2px_rgba(23,36,58,0.12)]',
         teal: 'bg-[#0D9488] text-white hover:bg-[#0F766E] shadow-[0_1px_2px_rgba(23,36,58,0.12)]',
