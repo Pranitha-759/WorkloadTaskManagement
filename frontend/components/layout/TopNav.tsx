@@ -356,7 +356,7 @@ export const TopNav: React.FC<TopNavProps> = ({
         {/* AI Assistant Trigger */}
         <button
           onClick={onOpenAiCopilot}
-          className="flex items-center gap-1.5 px-2.5 h-8 rounded-md bg-[#5B21B6] hover:bg-[#4C1D95] text-white text-xs font-medium transition-colors cursor-pointer shadow-[0_1px_2px_rgba(23,36,58,0.14)]"
+          className="flex items-center gap-1.5 px-2.5 h-8 rounded-md bg-[#6D28D9] hover:bg-[#5B21B6] text-white text-xs font-medium transition-colors cursor-pointer shadow-[0_1px_2px_rgba(23,36,58,0.12)]"
           title="Open AI Assistant"
         >
           <Bot className="h-3.5 w-3.5 shrink-0" />

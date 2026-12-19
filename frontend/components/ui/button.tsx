@@ -10,18 +10,18 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-[#C2410C] text-white hover:bg-[#9A3412] shadow-[0_1px_2px_rgba(23,36,58,0.14)]',
-        leaf: 'bg-[#65A30D] text-white hover:bg-[#4D7C0F] shadow-[0_1px_2px_rgba(23,36,58,0.14)]',
-        success: 'bg-[#15803D] text-white hover:bg-[#166534] shadow-[0_1px_2px_rgba(23,36,58,0.14)]',
-        teal: 'bg-[#0F766E] text-white hover:bg-[#115E59] shadow-[0_1px_2px_rgba(23,36,58,0.14)]',
-        sky: 'bg-[#0369A1] text-white hover:bg-[#075985] shadow-[0_1px_2px_rgba(23,36,58,0.14)]',
-        amber: 'bg-[#B45309] text-white hover:bg-[#92400E] shadow-[0_1px_2px_rgba(23,36,58,0.14)]',
-        lavender: 'bg-[#5B21B6] text-white hover:bg-[#4C1D95] shadow-[0_1px_2px_rgba(23,36,58,0.14)]',
-        accent: 'bg-[#0F766E] text-white hover:bg-[#115E59] shadow-[0_1px_2px_rgba(23,36,58,0.14)]',
+        default: 'bg-[#2563EB] text-white hover:bg-[#1D4ED8] shadow-[0_1px_2px_rgba(23,36,58,0.12)]',
+        leaf: 'bg-[#65A30D] text-white hover:bg-[#4D7C0F] shadow-[0_1px_2px_rgba(23,36,58,0.12)]',
+        success: 'bg-[#16A34A] text-white hover:bg-[#15803D] shadow-[0_1px_2px_rgba(23,36,58,0.12)]',
+        teal: 'bg-[#0D9488] text-white hover:bg-[#0F766E] shadow-[0_1px_2px_rgba(23,36,58,0.12)]',
+        sky: 'bg-[#0284C7] text-white hover:bg-[#0369A1] shadow-[0_1px_2px_rgba(23,36,58,0.12)]',
+        amber: 'bg-[#D97706] text-white hover:bg-[#B45309] shadow-[0_1px_2px_rgba(23,36,58,0.12)]',
+        lavender: 'bg-[#6D28D9] text-white hover:bg-[#5B21B6] shadow-[0_1px_2px_rgba(23,36,58,0.12)]',
+        accent: 'bg-[#0D9488] text-white hover:bg-[#0F766E] shadow-[0_1px_2px_rgba(23,36,58,0.12)]',
         secondary: 'bg-[#334155] text-white hover:bg-[#1E293B] shadow-[0_1px_2px_rgba(23,36,58,0.12)]',
         outline: 'border border-[#E2E8F0] bg-white hover:border-slate-300 hover:bg-[#F5F7FA] text-[#172033]',
         ghost: 'hover:bg-slate-100 text-[#64748B] hover:text-[#172033]',
-        danger: 'bg-[#B91C1C] text-white hover:bg-[#991B1B] shadow-[0_1px_2px_rgba(23,36,58,0.14)]',
+        danger: 'bg-[#DC2626] text-white hover:bg-[#B91C1C] shadow-[0_1px_2px_rgba(23,36,58,0.12)]',
         link: 'text-[#2563EB] hover:text-[#1D4ED8] underline-offset-4 hover:underline p-0 h-auto',
       },
       size: {
