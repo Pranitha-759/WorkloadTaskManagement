@@ -323,7 +323,7 @@ export default function VisitorDashboardPage() {
               <h2 className="text-base font-semibold text-slate-900">{activeRoleSpec.title}</h2>
               <p className="text-xs text-slate-500 mt-0.5">{activeRoleSpec.subtitle}</p>
             </div>
-            <Button href={activeRoleSpec.primaryRoute} size="sm" variant="default" className="gap-1.5 text-xs shrink-0">
+            <Button href={activeRoleSpec.primaryRoute} size="sm" variant="sky" className="gap-1.5 text-xs shrink-0">
               <span>{activeRoleSpec.primaryCta}</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Button>

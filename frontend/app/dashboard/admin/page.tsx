@@ -362,24 +362,24 @@ export default function AdminDashboardPage() {
           <Button
             href="/dashboard/organization"
             size="sm"
-            variant="outline"
+            variant="sky"
             className="gap-1.5 h-8 px-2.5 text-xs whitespace-nowrap shrink-0"
           >
-            <Building2 className="h-3.5 w-3.5 text-[#64748B] shrink-0" />
+            <Building2 className="h-3.5 w-3.5 shrink-0" />
             <span>Branches &amp; Directory</span>
           </Button>
           <Button
             size="sm"
-            variant="outline"
+            variant="amber"
             onClick={openAuditModal}
             className="gap-1.5 h-8 px-2.5 text-xs whitespace-nowrap shrink-0"
           >
-            <History className="h-3.5 w-3.5 text-[#64748B] shrink-0" />
+            <History className="h-3.5 w-3.5 shrink-0" />
             <span>Audit Trail</span>
           </Button>
           <Button
             size="sm"
-            variant="secondary"
+            variant="teal"
             onClick={openProjectModal}
             className="gap-1.5 h-8 px-2.5 text-xs whitespace-nowrap shrink-0"
           >

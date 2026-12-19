@@ -195,7 +195,7 @@ export default function OrganizationPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
-              variant="teal"
+              variant="sky"
               onClick={() => setIsAddBranchOpen(true)}
               className="gap-1.5 text-xs"
             >
@@ -204,7 +204,7 @@ export default function OrganizationPage() {
             </Button>
             <Button
               size="sm"
-              variant="outline"
+              variant="lavender"
               onClick={() => {
                 setNewDeptData((prev) => ({
                   ...prev,
@@ -214,12 +214,12 @@ export default function OrganizationPage() {
               }}
               className="gap-1.5 text-xs"
             >
-              <Layers className="h-3.5 w-3.5 text-blue-600" />
+              <Layers className="h-3.5 w-3.5" />
               <span>Add Department</span>
             </Button>
             <Button
               size="sm"
-              variant="outline"
+              variant="teal"
               onClick={() => {
                 setNewTeamData((prev) => ({
                   ...prev,
@@ -229,13 +229,13 @@ export default function OrganizationPage() {
               }}
               className="gap-1.5 text-xs"
             >
-              <Users className="h-3.5 w-3.5 text-teal-600" />
+              <Users className="h-3.5 w-3.5" />
               <span>Add Team</span>
             </Button>
             {isAdmin ? (
               <Button
                 size="sm"
-                variant="success"
+                variant="default"
                 onClick={() => setIsCreateUserOpen(true)}
                 className="gap-1.5 text-xs"
               >

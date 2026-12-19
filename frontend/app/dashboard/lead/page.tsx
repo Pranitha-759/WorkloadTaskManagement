@@ -68,8 +68,8 @@ export default function LeadDashboardPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button href="/dashboard/workload" size="sm" variant="outline" className="gap-1.5">
-            <Activity className="h-3.5 w-3.5 text-[#64748B]" />
+          <Button href="/dashboard/workload" size="sm" variant="teal" className="gap-1.5">
+            <Activity className="h-3.5 w-3.5" />
             <span>Team Capacity</span>
           </Button>
           <Button href="/dashboard/tasks" size="sm" variant="default" className="gap-1.5">

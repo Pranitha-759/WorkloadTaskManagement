@@ -11,14 +11,16 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: 'ws-btn-light-orange bg-[#FFEDD5] text-[#9A3412] border border-[#FDBA74] hover:bg-[#FED7AA] hover:border-[#FB923C] shadow-[0_1px_2px_rgba(154,52,18,0.08)]',
-        success: 'bg-[#16A34A] text-white hover:bg-[#15803D] shadow-[0_1px_2px_rgba(23,36,58,0.08)]',
-        teal: 'bg-[#17243A] text-white hover:bg-[#1E293B] shadow-[0_1px_2px_rgba(23,36,58,0.08)]',
-        amber: 'bg-[#D97706] text-white hover:bg-[#B45309] shadow-[0_1px_2px_rgba(23,36,58,0.08)]',
-        accent: 'bg-[#17243A] text-white hover:bg-[#1E293B] shadow-[0_1px_2px_rgba(23,36,58,0.08)]',
-        secondary: 'border border-[#E2E8F0] bg-[#F5F7FA] text-[#172033] hover:bg-slate-200/70',
+        success: 'ws-btn-sage bg-[#DCFCE7] text-[#166534] border border-[#86EFAC] hover:bg-[#BBF7D0] hover:border-[#4ADE80] shadow-[0_1px_2px_rgba(22,101,52,0.08)]',
+        teal: 'ws-btn-eucalyptus bg-[#CCFBF1] text-[#115E59] border border-[#5EEAD4] hover:bg-[#99F6E4] hover:border-[#2DD4BF] shadow-[0_1px_2px_rgba(17,94,89,0.08)]',
+        sky: 'ws-btn-sky bg-[#E0F2FE] text-[#075985] border border-[#7DD3FC] hover:bg-[#BAE6FD] hover:border-[#38BDF8] shadow-[0_1px_2px_rgba(7,89,133,0.08)]',
+        amber: 'ws-btn-sand bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D] hover:bg-[#FDE68A] hover:border-[#F59E0B] shadow-[0_1px_2px_rgba(146,64,14,0.08)]',
+        lavender: 'ws-btn-lavender bg-[#EDE9FE] text-[#5B21B6] border border-[#C4B5FD] hover:bg-[#DDD6FE] hover:border-[#A78BFA] shadow-[0_1px_2px_rgba(91,33,182,0.08)]',
+        accent: 'ws-btn-eucalyptus bg-[#CCFBF1] text-[#115E59] border border-[#5EEAD4] hover:bg-[#99F6E4] hover:border-[#2DD4BF] shadow-[0_1px_2px_rgba(17,94,89,0.08)]',
+        secondary: 'ws-btn-stone border border-[#CBD5E1] bg-[#F1F5F9] text-[#334155] hover:bg-[#E2E8F0]',
         outline: 'border border-[#E2E8F0] bg-white hover:border-slate-300 hover:bg-[#F5F7FA] text-[#172033]',
         ghost: 'hover:bg-slate-100 text-[#64748B] hover:text-[#172033]',
-        danger: 'bg-[#DC2626] text-white hover:bg-[#B91C1C] shadow-[0_1px_2px_rgba(23,36,58,0.08)]',
+        danger: 'ws-btn-coral bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5] hover:bg-[#FECACA] hover:border-[#F87171] shadow-[0_1px_2px_rgba(153,27,27,0.08)]',
         link: 'text-[#2563EB] hover:text-[#1D4ED8] underline-offset-4 hover:underline p-0 h-auto',
       },
       size: {

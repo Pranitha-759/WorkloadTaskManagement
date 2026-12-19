@@ -78,11 +78,11 @@ export default function ManagerDashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button href="/dashboard/organization" size="sm" variant="outline" className="gap-1.5">
-            <MapPin className="h-3.5 w-3.5 text-[#64748B]" />
+          <Button href="/dashboard/organization" size="sm" variant="sky" className="gap-1.5">
+            <MapPin className="h-3.5 w-3.5" />
             <span>Branch Locations</span>
           </Button>
-          <Button href="/dashboard/workload" size="sm" variant="default" className="gap-1.5">
+          <Button href="/dashboard/workload" size="sm" variant="success" className="gap-1.5">
             <Activity className="h-3.5 w-3.5" />
             <span>Workload Heatmap</span>
           </Button>

@@ -80,7 +80,7 @@ export default function EmployeeDashboardPage() {
             <Clock className="h-3.5 w-3.5 mr-1.5" />
             Log Working Hours
           </Button>
-          <Button href="/dashboard/leaves" size="sm" variant="outline" className="text-xs">
+          <Button href="/dashboard/leaves" size="sm" variant="success" className="text-xs">
             Apply for Leave
           </Button>
         </div>
