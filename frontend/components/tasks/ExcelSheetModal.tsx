@@ -584,7 +584,7 @@ export const ExcelSheetModal: React.FC<ExcelSheetModalProps> = ({
                 size="sm"
                 disabled={isSubmitting || isLoading || Boolean(parseError)}
                 onClick={handleSubmit}
-                className="h-8 text-xs gap-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white shrink-0"
+                className="h-8 text-xs gap-1.5 shrink-0"
               >
                 {isSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
                 Send Back in Chat

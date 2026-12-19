@@ -293,6 +293,14 @@ html.dark .bg-\[\#17243A\] .text-white,
 html.dark .bg-\[\#2563EB\] .text-white {
   color: #FFFFFF !important;
 }
+html.dark .ws-btn-light-orange {
+  background-color: rgba(251, 146, 60, 0.2) !important;
+  color: #FED7AA !important;
+  border-color: rgba(251, 146, 60, 0.45) !important;
+}
+html.dark .ws-btn-light-orange:hover {
+  background-color: rgba(251, 146, 60, 0.3) !important;
+}
 
 /* Active tabs & semantic surfaces */
 html.dark .bg-\[\#EFF6FF\],

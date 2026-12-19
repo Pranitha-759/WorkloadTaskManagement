@@ -6,11 +6,11 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../utils/cn';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center rounded-md text-[13px] font-medium transition-[background-color,border-color,color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/30 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.99] cursor-pointer',
+  'inline-flex items-center justify-center rounded-md text-[13px] font-medium transition-[background-color,border-color,color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FB923C]/40 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.99] cursor-pointer',
   {
     variants: {
       variant: {
-        default: 'bg-[#2563EB] text-white hover:bg-[#1D4ED8] shadow-[0_1px_2px_rgba(23,36,58,0.08)]',
+        default: 'ws-btn-light-orange bg-[#FFEDD5] text-[#9A3412] border border-[#FDBA74] hover:bg-[#FED7AA] hover:border-[#FB923C] shadow-[0_1px_2px_rgba(154,52,18,0.08)]',
         success: 'bg-[#16A34A] text-white hover:bg-[#15803D] shadow-[0_1px_2px_rgba(23,36,58,0.08)]',
         teal: 'bg-[#17243A] text-white hover:bg-[#1E293B] shadow-[0_1px_2px_rgba(23,36,58,0.08)]',
         amber: 'bg-[#D97706] text-white hover:bg-[#B45309] shadow-[0_1px_2px_rgba(23,36,58,0.08)]',
