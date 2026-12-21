@@ -234,16 +234,29 @@ describe('WorkSphere End-to-End API Integration Suite', () => {
     ];
 
     let adminDemoToken = '';
+    let leadDemoToken = '';
     for (const { role, ep } of roleChecks) {
       const r = await request(app).post('/api/v1/auth/reviewer-demo').send({ role });
       expect(r.status).toBe(200);
       expect(r.body.data.user.role).toBe(role);
       expect(r.body.data.user.isDemoEvaluator).toBe(true);
       if (role === 'admin') adminDemoToken = r.body.data.token;
+      if (role === 'lead') leadDemoToken = r.body.data.token;
 
       const apiRes = await request(app).get(ep).set('Authorization', `Bearer ${r.body.data.token}`);
       expect(apiRes.status).toBe(200);
     }
+
+    const [leadMineRes, leadTeamRes, leadAllRes] = await Promise.all([
+      request(app).get('/api/v1/tasks?scope=mine').set('Authorization', `Bearer ${leadDemoToken}`),
+      request(app).get('/api/v1/tasks?scope=team').set('Authorization', `Bearer ${leadDemoToken}`),
+      request(app).get('/api/v1/tasks?scope=all').set('Authorization', `Bearer ${leadDemoToken}`),
+    ]);
+    expect(leadMineRes.status).toBe(200);
+    expect(leadTeamRes.status).toBe(200);
+    expect(leadAllRes.status).toBe(200);
+    expect(leadMineRes.body.data.length).toBeLessThanOrEqual(leadTeamRes.body.data.length);
+    expect(leadTeamRes.body.data.length).toBeLessThanOrEqual(leadAllRes.body.data.length);
 
     // Security check: evaluator mode must not be able to change real user passwords
     const pwRes = await request(app)

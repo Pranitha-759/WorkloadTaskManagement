@@ -12,6 +12,7 @@ import {
   Activity,
   Layers,
   Briefcase,
+  UserCheck,
 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { Card, CardHeader, CardTitle, CardContent } from '../../../components/ui/card';
@@ -26,10 +27,10 @@ export default function LeadDashboardPage() {
   const [stats, setStats] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [teamTab, setTeamTab] = useState<'tree' | 'direct'>('tree');
-  const [taskScope, setTaskScope] = useState<'team' | 'all'>('team');
+  const [taskScope, setTaskScope] = useState<'mine' | 'team' | 'all'>('team');
   const [isSwitchingScope, setIsSwitchingScope] = useState(false);
 
-  const loadLeadDashboard = (forceFresh = false, scopeOverride: 'team' | 'all' = taskScope) => {
+  const loadLeadDashboard = (forceFresh = false, scopeOverride: 'mine' | 'team' | 'all' = taskScope) => {
     api
       .get(`/dashboard/stats?scope=${scopeOverride}`, forceFresh ? { noCache: true } : { swr: true })
       .then((res: any) => {
@@ -49,7 +50,7 @@ export default function LeadDashboardPage() {
     return () => window.removeEventListener('worksphere:refresh', onRefresh);
   }, [taskScope]);
 
-  const handleTaskScopeChange = (nextScope: 'team' | 'all') => {
+  const handleTaskScopeChange = (nextScope: 'mine' | 'team' | 'all') => {
     if (nextScope === taskScope) return;
     setIsSwitchingScope(true);
     setTaskScope(nextScope);
@@ -82,6 +83,16 @@ export default function LeadDashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant={taskScope === 'mine' ? 'default' : 'outline'}
+            onClick={() => handleTaskScopeChange('mine')}
+            className="gap-1.5 whitespace-nowrap"
+          >
+            <UserCheck className="h-3.5 w-3.5" />
+            <span>My Tasks</span>
+          </Button>
           <Button
             type="button"
             size="sm"
@@ -146,24 +157,41 @@ export default function LeadDashboardPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <CardTitle className="text-[15px] font-semibold text-[#172033]">
-                    {taskScope === 'team' ? 'My Team Projects & Sprint Tasks' : 'All Portal Tasks & Projects'}
+                    {taskScope === 'mine'
+                      ? 'My Assigned Tasks'
+                      : taskScope === 'team'
+                      ? 'My Team Projects & Sprint Tasks'
+                      : 'All Portal Tasks & Projects'}
                   </CardTitle>
                   {isSwitchingScope && (
                     <span className="text-[11px] font-medium text-[#2563EB]">Updating...</span>
                   )}
                 </div>
                 <p className="text-xs text-[#64748B]">
-                  {taskScope === 'team'
+                  {taskScope === 'mine'
+                    ? 'Showing only tasks and stages personally assigned to you'
+                    : taskScope === 'team'
                     ? 'Showing only projects and tasks assigned to your team'
                     : 'Showing all tasks across the portal'}
                 </p>
               </div>
-              <div className="flex items-center gap-2 self-start sm:self-auto">
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
                 <div className="flex items-center gap-1 bg-[#F5F7FA] p-1 rounded-md border border-[#E2E8F0] text-xs font-medium">
                   <button
                     type="button"
+                    onClick={() => handleTaskScopeChange('mine')}
+                    className={`px-2.5 py-1 rounded transition-colors cursor-pointer whitespace-nowrap ${
+                      taskScope === 'mine'
+                        ? 'bg-[#1E3A8A] text-white shadow-xs font-semibold'
+                        : 'text-[#64748B] hover:text-[#172033]'
+                    }`}
+                  >
+                    My Tasks
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => handleTaskScopeChange('team')}
-                    className={`px-2.5 py-1 rounded transition-colors cursor-pointer ${
+                    className={`px-2.5 py-1 rounded transition-colors cursor-pointer whitespace-nowrap ${
                       taskScope === 'team'
                         ? 'bg-[#1E3A8A] text-white shadow-xs font-semibold'
                         : 'text-[#64748B] hover:text-[#172033]'
@@ -174,7 +202,7 @@ export default function LeadDashboardPage() {
                   <button
                     type="button"
                     onClick={() => handleTaskScopeChange('all')}
-                    className={`px-2.5 py-1 rounded transition-colors cursor-pointer ${
+                    className={`px-2.5 py-1 rounded transition-colors cursor-pointer whitespace-nowrap ${
                       taskScope === 'all'
                         ? 'bg-[#1E3A8A] text-white shadow-xs font-semibold'
                         : 'text-[#64748B] hover:text-[#172033]'

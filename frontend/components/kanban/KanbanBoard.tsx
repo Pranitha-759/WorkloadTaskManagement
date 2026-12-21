@@ -16,6 +16,7 @@ import {
   Layers,
   Pencil,
   Trash2,
+  UserCheck,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -95,10 +96,10 @@ export const KanbanBoard: React.FC = () => {
   const router = useRouter();
   const { user } = useAuthStore();
   const isManager = user?.role === 'manager' || user?.role === 'lead';
-  const [managerScope, setManagerScope] = useState<'team' | 'all'>(() => {
+  const [managerScope, setManagerScope] = useState<'mine' | 'team' | 'all'>(() => {
     if (typeof window !== 'undefined') {
       const param = new URLSearchParams(window.location.search).get('scope');
-      if (param === 'all') return 'all';
+      if (param === 'all' || param === 'mine') return param;
     }
     return 'team';
   });
@@ -118,7 +119,7 @@ export const KanbanBoard: React.FC = () => {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [deletingTask, setDeletingTask] = useState<Task | null>(null);
 
-  const fetchTasks = async (scopeOverride: 'team' | 'all' = managerScope, forceFresh = false) => {
+  const fetchTasks = async (scopeOverride: 'mine' | 'team' | 'all' = managerScope, forceFresh = false) => {
     try {
       if (!forceFresh) setIsLoading(true);
       const tasksEndpoint = isManager ? `/tasks?scope=${scopeOverride}` : '/tasks';
@@ -453,7 +454,19 @@ export const KanbanBoard: React.FC = () => {
           )}
 
           {isManager && (
-            <div className="flex items-center gap-1.5 bg-slate-100 p-0.5 rounded-md border border-slate-200">
+            <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-md border border-slate-200">
+              <button
+                type="button"
+                onClick={() => setManagerScope('mine')}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  managerScope === 'mine'
+                    ? 'bg-[#1E3A8A] text-white shadow-xs font-semibold'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <UserCheck className="h-3.5 w-3.5" />
+                My Tasks
+              </button>
               <button
                 type="button"
                 onClick={() => setManagerScope('team')}

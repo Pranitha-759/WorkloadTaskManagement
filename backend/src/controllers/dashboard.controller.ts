@@ -38,7 +38,8 @@ export class DashboardController {
       endOfWeek.setHours(23, 59, 59, 999);
 
       // Fast In-Memory Cache Check (1ms instant response)
-      const scopeParam = req.query.scope === 'all' ? 'all' : 'team';
+      const scopeParam =
+        req.query.scope === 'all' ? 'all' : req.query.scope === 'mine' ? 'mine' : 'team';
       const cacheKey = `dash_stats:${user.role}:${user._id}:${scopeParam}`;
       const cached = memoryCache.get(cacheKey);
       if (cached) {
@@ -239,16 +240,25 @@ export class DashboardController {
       }
 
       if (user.role === 'lead') {
-        // --- Team Lead Dashboard Stats (Supports 'team' default or 'all' portal-wide view) ---
+        // --- Team Lead Dashboard Stats (Supports 'mine', 'team' default, or 'all' portal-wide view) ---
         const roleScope = await resolveRoleTaskScope(user);
         const teamObjectIds = roleScope.teamIds.map((id) => new mongoose.Types.ObjectId(id));
         const memberObjectIds = roleScope.memberIds.map((id) => new mongoose.Types.ObjectId(id));
         const isAllPortalScope = scopeParam === 'all';
+        const isMineScope = scopeParam === 'mine';
+        const leadObjId = new mongoose.Types.ObjectId(user._id);
         const orgProjectIds = isAllPortalScope
           ? await Project.find({ organizationId: orgId }).distinct('_id')
           : [];
         const activeLeadTaskFilter = isAllPortalScope
           ? { project: { $in: orgProjectIds } }
+          : isMineScope
+          ? {
+              $and: [
+                ...(roleScope.taskFilter ? [roleScope.taskFilter] : []),
+                { $or: [{ assignee: leadObjId }, { 'stages.assignee': leadObjId }] },
+              ],
+            }
           : roleScope.taskFilter || {};
 
         const [teamMembers, scopedTasks, pendingTimesheets, supervisedTeams, scopedProjects] = await Promise.all([
@@ -305,7 +315,7 @@ export class DashboardController {
             teamMembers,
             projects: scopedProjects,
             blockedTasks,
-            activeTasks: isAllPortalScope ? tasksWithProgress : activeTasks.slice(0, 15),
+            activeTasks: isAllPortalScope || isMineScope ? tasksWithProgress : activeTasks.slice(0, 15),
             taskScope: scopeParam,
           },
         };

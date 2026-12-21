@@ -495,11 +495,20 @@ export class TaskController {
       const requestedScope = String(req.query.scope || '').toLowerCase();
       const allowAllScope =
         ['manager', 'lead'].includes(req.user?.role || '') && requestedScope === 'all';
+      const allowMineScope =
+        ['manager', 'lead'].includes(req.user?.role || '') && requestedScope === 'mine';
       if (allowAllScope) {
         if (req.user?.organizationId) {
           const orgProjectIds = await Project.find({ organizationId: req.user.organizationId }).distinct('_id');
           andClauses.push({ project: { $in: orgProjectIds } });
         }
+      } else if (allowMineScope && req.user?._id) {
+        const roleScope = await resolveRoleTaskScope(req.user);
+        if (roleScope.taskFilter) {
+          andClauses.push(roleScope.taskFilter);
+        }
+        const myObjId = new mongoose.Types.ObjectId(req.user._id);
+        andClauses.push({ $or: [{ assignee: myObjId }, { 'stages.assignee': myObjId }] });
       } else {
         const roleScope = await resolveRoleTaskScope(req.user);
         if (roleScope.taskFilter) {
