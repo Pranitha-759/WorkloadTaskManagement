@@ -21,7 +21,11 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { AuthSplitShell } from '../../components/auth/AuthSplitShell';
 import { ChangePasswordForm } from '../../components/auth/ChangePasswordForm';
-import { ReviewerDemoButton } from '../../components/auth/ReviewerDemoButton';
+import {
+  ReviewerDemoButton,
+  EVALUATOR_ROLE_CARDS,
+  enterEvaluatorRole,
+} from '../../components/auth/ReviewerDemoButton';
 
 interface OtpChallengeState {
   otpToken: string;
@@ -80,6 +84,15 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
 
 export default function LoginPage() {
   const { login } = useAuthStore();
+  const [demoRoleLoading, setDemoRoleLoading] = useState<string | null>(null);
+
+  const handleInstantRoleEntry = async (role: 'admin' | 'manager' | 'lead' | 'employee' | 'visitor') => {
+    if (demoRoleLoading) return;
+    setError(null);
+    setDemoRoleLoading(role);
+    const ok = await enterEvaluatorRole(role, login, (msg) => setError(msg));
+    if (!ok) setDemoRoleLoading(null);
+  };
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -659,13 +672,52 @@ export default function LoginPage() {
                 <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3.5 space-y-2.5">
                   <div className="flex items-start gap-2 text-xs text-[#1E3A8A]">
                     <Info className="h-4 w-4 text-[#2563EB] shrink-0 mt-0.5" />
-                    <span>
-                      <strong>Reviewers &amp; Community Evaluators:</strong> Enter the full interactive workspace immediately with 1 click (no email OTP required). Real user creation remains Admin-only.
-                    </span>
+                    <div>
+                      <p className="font-semibold">
+                        Evaluator Access (No Login or OTP Required)
+                      </p>
+                      <p className="text-[11px] text-[#1E40AF] mt-0.5 leading-relaxed">
+                        Select any of the 4 live portals below to test full features. Manager, Team Lead, and Employee share the same Bangalore team so you can assign tasks, upload deliverables, and approve stages end-to-end.
+                      </p>
+                    </div>
                   </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {EVALUATOR_ROLE_CARDS.map((card) => {
+                      const Icon = card.icon;
+                      const isEntering = demoRoleLoading === card.role;
+                      return (
+                        <button
+                          key={card.role}
+                          type="button"
+                          onClick={() => handleInstantRoleEntry(card.role)}
+                          disabled={!!demoRoleLoading}
+                          className={`text-left rounded-lg border p-2.5 transition-all cursor-pointer disabled:opacity-60 ${card.accentClass}`}
+                        >
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold ${card.badgeClass}`}>
+                              <Icon className="h-3 w-3" />
+                              {card.label}
+                            </span>
+                            <span className="text-[10px] font-semibold text-[#2563EB]">
+                              {isEntering ? 'Opening...' : 'Enter →'}
+                            </span>
+                          </div>
+                          <p className="text-[11px] font-semibold text-[#172033] mt-1.5 truncate">
+                            {card.persona}
+                          </p>
+                          <p className="text-[10px] text-[#64748B] line-clamp-2 mt-0.5 leading-snug">
+                            {card.highlights}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+
                   <ReviewerDemoButton
-                    label="Enter Live Demo Immediately (No OTP)"
-                    className="w-full h-10 rounded-md text-xs font-semibold"
+                    role="visitor"
+                    label="Or Open Visitor Overview Hub (All-in-One)"
+                    className="w-full h-9 rounded-md text-xs font-medium bg-[#17243A] hover:bg-[#1E293B]"
                     onError={(msg) => setError(msg)}
                   />
                 </div>
@@ -675,7 +727,7 @@ export default function LoginPage() {
                     <div className="w-full border-t border-[#E2E8F0]" />
                   </div>
                   <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
-                    <span className="bg-white px-2.5 text-[#94A3B8]">or verify guest email</span>
+                    <span className="bg-white px-2.5 text-[#94A3B8]">optional guest email verification</span>
                   </div>
                 </div>
 

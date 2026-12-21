@@ -397,7 +397,29 @@ export const TopNav: React.FC<TopNavProps> = ({
             </button>
 
             {showRoleMenu && (
-              <div className="absolute right-0 mt-1.5 w-64 rounded-lg border border-[#E2E8F0] bg-white p-1.5 shadow-lg z-50 ws-modal-enter">
+              <div className="absolute right-0 mt-1.5 w-72 rounded-lg border border-[#E2E8F0] bg-white p-1.5 shadow-lg z-50 ws-modal-enter max-h-[80vh] overflow-y-auto">
+                <div className="px-2.5 py-1 text-[11px] font-medium text-[#2563EB]">
+                  Switch Live Role Portal (No Login)
+                </div>
+                {([
+                  { role: 'admin', label: 'Admin — Pranitha Saripudi (Full Features)' },
+                  { role: 'manager', label: 'Manager — Bhavya Reddy (Bangalore)' },
+                  { role: 'lead', label: 'Team Lead — Mohith Varma (Bangalore)' },
+                  { role: 'employee', label: 'Employee — Mahitha Nair (Bangalore)' },
+                ] as { role: UserRole; label: string }[]).map((r) => (
+                  <button
+                    key={r.role}
+                    onClick={() => {
+                      setShowRoleMenu(false);
+                      switchDemoRole(r.role);
+                    }}
+                    className="w-full flex items-center justify-between px-2.5 py-1.5 text-xs rounded-md hover:bg-blue-50 text-[#172033] font-medium transition-colors text-left cursor-pointer"
+                  >
+                    <span>{r.label}</span>
+                  </button>
+                ))}
+
+                <div className="my-1.5 border-t border-[#E2E8F0]" />
                 <div className="px-2.5 py-1 text-[11px] font-medium text-[#94A3B8]">
                   Portal Workspaces
                 </div>
@@ -448,23 +470,31 @@ export const TopNav: React.FC<TopNavProps> = ({
             {showRoleMenu && (
               <div className="absolute right-0 mt-1.5 w-64 rounded-lg border border-[#E2E8F0] bg-white p-1.5 shadow-lg z-50 ws-modal-enter">
                 <div className="px-2.5 py-1 text-[11px] font-medium text-[#94A3B8]">
-                  Leadership Roles
+                  {user?.isDemoEvaluator ? 'Switch Live Portal Role (Same Team)' : 'Leadership & Role Views'}
                 </div>
-                {(['admin', 'manager', 'lead'] as UserRole[]).map((r) => (
+                {(['admin', 'manager', 'lead', 'employee', 'visitor'] as UserRole[]).map((r) => (
                   <button
                     key={r}
                     onClick={() => {
                       setShowRoleMenu(false);
                       switchDemoRole(r);
                     }}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs rounded-md capitalize transition-colors cursor-pointer ${
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs rounded-md transition-colors cursor-pointer ${
                       user?.role === r
                         ? 'bg-[#17243A] text-white font-medium'
                         : 'hover:bg-[#F5F7FA] text-[#172033]'
                     }`}
                   >
                     <span>
-                      {r === 'lead' ? 'Team Lead (Vikram)' : r === 'admin' ? 'Admin (Pranitha)' : 'Manager (Priya)'}
+                      {r === 'admin'
+                        ? 'Admin (Pranitha • Full Features)'
+                        : r === 'manager'
+                        ? 'Manager (Bhavya Reddy)'
+                        : r === 'lead'
+                        ? 'Team Lead (Mohith Varma)'
+                        : r === 'employee'
+                        ? 'Employee (Mahitha Nair)'
+                        : 'Visitor Evaluation Hub'}
                     </span>
                     {user?.role === r && <CheckCircle className="h-3.5 w-3.5 text-white" />}
                   </button>

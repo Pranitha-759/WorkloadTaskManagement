@@ -618,19 +618,89 @@ export class AuthController {
 
   static async reviewerDemoLogin(req: Request, res: Response): Promise<void> {
     try {
-      const payload = await AuthController.buildVisitorSessionPayload(req, {
-        visitorId: '695000000000000000000001',
-        email: 'reviewer@worksphere.demo',
-        firstName: 'Community',
-        lastName: 'Reviewer',
-        contactType: 'reviewer_demo',
-        verifiedContact: 'reviewer@worksphere.demo',
-      });
+      const requestedRole = String(req.body?.role || 'visitor').toLowerCase().trim();
+      const allowedDemoRoles = new Set(['visitor', 'admin', 'manager', 'lead', 'employee']);
+      const targetRole = allowedDemoRoles.has(requestedRole) ? requestedRole : 'visitor';
+
+      if (targetRole === 'visitor') {
+        const payload = await AuthController.buildVisitorSessionPayload(req, {
+          visitorId: '695000000000000000000001',
+          email: 'reviewer@worksphere.demo',
+          firstName: 'Community',
+          lastName: 'Reviewer',
+          contactType: 'reviewer_demo',
+          verifiedContact: 'reviewer@worksphere.demo',
+        });
+
+        res.status(200).json({
+          success: true,
+          message: 'Instant reviewer demo session granted',
+          data: payload,
+        });
+        return;
+      }
+
+      // Same-team connected evaluation personas (Bangalore Technology Centre team)
+      // so reviewers can evaluate full assignment -> submission -> approval workflows end-to-end
+      const preferredEmails: Record<string, string[]> = {
+        admin: ['pranithasaripudi@gmail.com', 'admin@worksphere.io'],
+        manager: ['bhavya.reddy@worksphere.io', 'manager@worksphere.io'],
+        lead: ['mohith.varma@worksphere.io', 'lead@worksphere.io'],
+        employee: ['mahitha.nair@worksphere.io', 'employee@worksphere.io'],
+      };
+
+      let targetUser: any = null;
+      for (const candidateEmail of preferredEmails[targetRole] || []) {
+        targetUser = await User.findOne({ email: candidateEmail, isActive: true })
+          .populate('departmentId centreId organizationId');
+        if (targetUser) break;
+      }
+      if (!targetUser) {
+        targetUser = await User.findOne({ role: targetRole, isActive: true })
+          .populate('departmentId centreId organizationId');
+      }
+
+      if (!targetUser) {
+        res.status(404).json({
+          success: false,
+          message: `No active ${targetRole} demo profile found.`,
+        });
+        return;
+      }
+
+      const orgIdStr =
+        targetUser.organizationId?._id?.toString() || targetUser.organizationId?.toString();
+
+      const accessToken = jwt.sign(
+        {
+          id: targetUser._id.toString(),
+          email: targetUser.email,
+          role: targetUser.role,
+          organizationId: orgIdStr,
+          isDemoEvaluator: true,
+        },
+        ENV.JWT_SECRET,
+        { expiresIn: '4h' }
+      );
+
+      const userJson = {
+        ...targetUser.toJSON(),
+        isDemoEvaluator: true,
+      };
+
+      console.log(
+        `[ReviewerDemo] Passwordless ${targetUser.role} evaluation session granted (${targetUser.email})`
+      );
 
       res.status(200).json({
         success: true,
-        message: 'Instant reviewer demo session granted',
-        data: payload,
+        message: `Live ${targetUser.role} evaluator access granted`,
+        data: {
+          token: accessToken,
+          refreshToken: '',
+          user: userJson,
+          evaluatorMode: true,
+        },
       });
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });
@@ -940,8 +1010,13 @@ export class AuthController {
         .populate('departmentId centreId organizationId')
         .lean();
 
-      const payload = { success: true, data: user };
-      memoryCache.set(cacheKey, payload, 25);
+      const payload = {
+        success: true,
+        data: user ? { ...user, isDemoEvaluator: Boolean(req.user.isDemoEvaluator) } : user,
+      };
+      if (!req.user.isDemoEvaluator) {
+        memoryCache.set(cacheKey, payload, 25);
+      }
       res.status(200).json(payload);
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });
@@ -954,6 +1029,15 @@ export class AuthController {
         res.status(403).json({
           success: false,
           message: 'Password management is not available for visitor sessions.',
+        });
+        return;
+      }
+
+      if (req.user.isDemoEvaluator) {
+        res.status(403).json({
+          success: false,
+          message:
+            'Password changes are locked in Live Evaluator Demo mode so demo accounts remain accessible to all reviewers.',
         });
         return;
       }

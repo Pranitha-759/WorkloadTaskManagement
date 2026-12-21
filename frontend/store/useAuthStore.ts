@@ -194,9 +194,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   switchDemoRole: async (role: UserRole) => {
-    if (get().user?.role === 'visitor' || role === 'visitor') return;
     set({ isLoading: true });
     try {
+      const currentUser = get().user;
+      if (currentUser?.isDemoEvaluator || currentUser?.role === 'visitor' || role === 'visitor') {
+        const res: any = await api.post('/auth/reviewer-demo', { role });
+        if (res.success && res.data?.token && res.data?.user) {
+          get().login(res.data.token, res.data.user, '', false);
+          if (typeof window !== 'undefined') {
+            window.location.href = `/dashboard/${res.data.user.role || role}`;
+          }
+        }
+        return;
+      }
+
       const email = DEMO_EMAILS[role];
       const password = DEMO_PASSWORDS[role];
       if (!email || !password) {

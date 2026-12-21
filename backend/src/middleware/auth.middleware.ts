@@ -15,6 +15,7 @@ export interface AuthUser {
   firstName: string;
   lastName: string;
   isVisitor?: boolean;
+  isDemoEvaluator?: boolean;
 }
 
 export interface AuthRequest extends Request {
@@ -60,7 +61,7 @@ export const authenticate = async (
     const authCacheKey = `auth_user:${decoded.id}`;
     const cachedAuth = memoryCache.get<AuthUser>(authCacheKey);
     if (cachedAuth) {
-      req.user = cachedAuth;
+      req.user = { ...cachedAuth, isDemoEvaluator: Boolean(decoded.isDemoEvaluator) };
       next();
       return;
     }
@@ -84,7 +85,7 @@ export const authenticate = async (
       lastName: user.lastName,
     };
     memoryCache.set(authCacheKey, authUser, 30);
-    req.user = authUser;
+    req.user = { ...authUser, isDemoEvaluator: Boolean(decoded.isDemoEvaluator) };
 
     next();
   } catch (error: any) {

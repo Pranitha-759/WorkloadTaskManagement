@@ -211,35 +211,36 @@ describe('WorkSphere End-to-End API Integration Suite', () => {
     expect(checkDeleted.status).toBe(404);
   });
 
-  it('grants passwordless reviewer demo access across portal modules while keeping admin user creation locked', async () => {
-    const demoRes = await request(app).post('/api/v1/auth/reviewer-demo').send({});
-    expect(demoRes.status).toBe(200);
-    expect(demoRes.body.data.user.role).toBe('visitor');
-    const visitorToken = demoRes.body.data.token;
+  it('grants passwordless 4-role same-team evaluator access while locking demo password changes', async () => {
+    const demoVisitor = await request(app).post('/api/v1/auth/reviewer-demo').send({});
+    expect(demoVisitor.status).toBe(200);
+    expect(demoVisitor.body.data.user.role).toBe('visitor');
 
-    const endpoints = [
-      '/api/v1/auth/me',
-      '/api/v1/dashboard/stats',
-      '/api/v1/tasks',
-      '/api/v1/workload/heatmap',
-      '/api/v1/reports/utilization',
-      '/api/v1/chat/contacts',
-      '/api/v1/doubt-sessions',
-      '/api/v1/leaves',
-      '/api/v1/timesheets',
-      '/api/v1/projects',
+    const roleChecks: Array<{ role: string; ep: string }> = [
+      { role: 'admin', ep: '/api/v1/dashboard/stats' },
+      { role: 'manager', ep: '/api/v1/tasks' },
+      { role: 'lead', ep: '/api/v1/tasks' },
+      { role: 'employee', ep: '/api/v1/tasks' },
     ];
 
-    for (const ep of endpoints) {
-      const res = await request(app).get(ep).set('Authorization', `Bearer ${visitorToken}`);
-      expect(res.status).toBe(200);
+    let adminDemoToken = '';
+    for (const { role, ep } of roleChecks) {
+      const r = await request(app).post('/api/v1/auth/reviewer-demo').send({ role });
+      expect(r.status).toBe(200);
+      expect(r.body.data.user.role).toBe(role);
+      expect(r.body.data.user.isDemoEvaluator).toBe(true);
+      if (role === 'admin') adminDemoToken = r.body.data.token;
+
+      const apiRes = await request(app).get(ep).set('Authorization', `Bearer ${r.body.data.token}`);
+      expect(apiRes.status).toBe(200);
     }
 
-    const forbiddenRes = await request(app)
-      .post('/api/v1/users')
-      .set('Authorization', `Bearer ${visitorToken}`)
-      .send({ email: 'intruder@worksphere.io', firstName: 'Bad', lastName: 'Actor', role: 'admin' });
-    expect(forbiddenRes.status).toBe(403);
+    // Security check: evaluator mode must not be able to change real user passwords
+    const pwRes = await request(app)
+      .post('/api/v1/auth/change-password')
+      .set('Authorization', `Bearer ${adminDemoToken}`)
+      .send({ currentPassword: 'any', newPassword: 'NewPassword@123' });
+    expect(pwRes.status).toBe(403);
   });
 });
 

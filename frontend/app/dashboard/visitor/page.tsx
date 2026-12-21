@@ -25,6 +25,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '../../../components/ui
 import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
 import { AnimatedNumber } from '../../../components/ui/AnimatedNumber';
+import { EVALUATOR_ROLE_CARDS, ReviewerDemoButton, enterEvaluatorRole } from '../../../components/auth/ReviewerDemoButton';
 
 type ShowcaseRoleKey = 'admin' | 'manager' | 'lead' | 'employee';
 
@@ -163,11 +164,12 @@ const FEATURE_MODULES = [
 ];
 
 export default function VisitorDashboardPage() {
-  const { user } = useAuthStore();
+  const { user, login } = useAuthStore();
   const [stats, setStats] = useState<any>(null);
   const [centres, setCentres] = useState<any[]>([]);
   const [activeRoleTab, setActiveRoleTab] = useState<ShowcaseRoleKey>('admin');
   const [isLoading, setIsLoading] = useState(true);
+  const [switchingRole, setSwitchingRole] = useState<string | null>(null);
 
   const fetchVisitorDashboard = (forceFresh = false) => {
     const opts = forceFresh ? { noCache: true } : { swr: true };
@@ -215,13 +217,13 @@ export default function VisitorDashboardPage() {
             <h1 className="text-[22px] sm:text-2xl font-semibold tracking-tight text-[#172033]">
               Visitor Portal Workspace
             </h1>
-            <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-200 gap-1">
-              <Lock className="h-3 w-3" />
-              Create Profile: Admin Only
+            <Badge variant="outline" className="bg-blue-50 text-blue-800 border-blue-200 gap-1">
+              <ShieldCheck className="h-3 w-3" />
+              4-Role Live Evaluator Access
             </Badge>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Signed in as <span className="font-medium text-slate-700">{user?.firstName} {user?.lastName}</span> ({verifiedContact}). All main portal features and buttons are enabled; only Create Profile is restricted to Administrators.
+            Signed in as <span className="font-medium text-slate-700">{user?.firstName} {user?.lastName}</span> ({verifiedContact}). Launch any of the 4 live portals below without login — Manager, Team Lead, and Employee share the same Bangalore team to test end-to-end task assignment, submission, and approval.
           </p>
         </div>
 
@@ -240,6 +242,61 @@ export default function VisitorDashboardPage() {
           </Button>
         </div>
       </div>
+
+      {/* 4 Live Connected Roles Launcher (No Login Required) */}
+      <Card className="border-blue-200 bg-gradient-to-br from-blue-50/60 via-white to-slate-50/60 p-4 sm:p-5 space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-[#172033]">
+              Launch Any of the 4 Portals Instantly (Full Features • No Login)
+            </h2>
+            <p className="text-xs text-[#64748B] mt-0.5">
+              Same-Team Workflow: <strong>Manager (Bhavya Reddy)</strong> assigns &rarr; <strong>Employee (Mahitha Nair)</strong> uploads &amp; submits stage work &rarr; <strong>Team Lead (Mohith Varma)</strong> / <strong>Manager</strong> approves &rarr; <strong>Admin (Pranitha Saripudi)</strong> oversees all org telemetry &amp; profiles.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {EVALUATOR_ROLE_CARDS.map((card) => {
+            const Icon = card.icon;
+            const isBusy = switchingRole === card.role;
+            return (
+              <div
+                key={card.role}
+                className={`rounded-xl border p-3.5 flex flex-col justify-between gap-3 transition-all ${card.accentClass}`}
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold ${card.badgeClass}`}>
+                      <Icon className="h-3 w-3" />
+                      {card.label}
+                    </span>
+                    <span className="text-[10px] font-medium text-[#64748B]">{card.teamTag.split('•')[0].trim()}</span>
+                  </div>
+                  <p className="text-xs font-semibold text-[#172033]">{card.persona}</p>
+                  <p className="text-[11px] text-[#64748B] leading-relaxed">{card.highlights}</p>
+                </div>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="default"
+                  disabled={!!switchingRole}
+                  onClick={async () => {
+                    setSwitchingRole(card.role);
+                    const ok = await enterEvaluatorRole(card.role, login);
+                    if (!ok) setSwitchingRole(null);
+                  }}
+                  className="w-full gap-1.5 text-xs bg-[#2563EB] hover:bg-[#1D4ED8] text-white"
+                >
+                  <span>{isBusy ? `Opening ${card.label}...` : `Open ${card.label}`}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -326,10 +383,18 @@ export default function VisitorDashboardPage() {
               <h2 className="text-base font-semibold text-slate-900">{activeRoleSpec.title}</h2>
               <p className="text-xs text-slate-500 mt-0.5">{activeRoleSpec.subtitle}</p>
             </div>
-            <Button href={activeRoleSpec.primaryRoute} size="sm" variant="sky" className="gap-1.5 text-xs shrink-0">
-              <span>{activeRoleSpec.primaryCta}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Button>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <ReviewerDemoButton
+                role={activeRoleTab}
+                label={`Open Live ${activeRoleTab === 'lead' ? 'Team Lead' : activeRoleTab.charAt(0).toUpperCase() + activeRoleTab.slice(1)} Portal (Full Features)`}
+                showArrow={true}
+                className="h-8 px-3 rounded-md text-xs"
+              />
+              <Button href={activeRoleSpec.primaryRoute} size="sm" variant="outline" className="gap-1.5 text-xs shrink-0">
+                <span>{activeRoleSpec.primaryCta}</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Button>
+            </div>
           </div>
 
           <p className="text-xs text-slate-600 leading-relaxed">{activeRoleSpec.summary}</p>

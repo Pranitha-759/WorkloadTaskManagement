@@ -15,6 +15,8 @@ export interface User {
   workingHoursPerDay?: number;
   phone?: string;
   isActive: boolean;
+  isVisitor?: boolean;
+  isDemoEvaluator?: boolean;
   mustChangePassword?: boolean;
   passwordChangedAt?: string;
 }
