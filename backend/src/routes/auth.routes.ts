@@ -25,6 +25,7 @@ router.get('/google/callback', AuthController.handleGoogleCallback);
 router.post('/google/exchange', AuthController.exchangeGoogleSession);
 router.post('/visitor-otp', validateRequest({ body: visitorOtpRequestSchema }), AuthController.requestVisitorOtp);
 router.post('/visitor-verify', validateRequest({ body: verifyOtpSchema }), AuthController.verifyVisitorOtp);
+router.post('/reviewer-demo', AuthController.reviewerDemoLogin);
 router.get('/demo-users', AuthController.getDemoUsers);
 router.post('/refresh', validateRequest({ body: refreshTokenSchema }), AuthController.refresh);
 router.post('/logout', authenticate, AuthController.logout);

@@ -21,6 +21,7 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { AuthSplitShell } from '../../components/auth/AuthSplitShell';
 import { ChangePasswordForm } from '../../components/auth/ChangePasswordForm';
+import { ReviewerDemoButton } from '../../components/auth/ReviewerDemoButton';
 
 interface OtpChallengeState {
   otpToken: string;
@@ -655,12 +656,27 @@ export default function LoginPage() {
 
             {authTab === 'visitor' ? (
               <div className="space-y-4">
-                <div className="flex items-start gap-2 p-3 rounded-md bg-[#F6F8FB] border border-[#E2E8F0] text-xs text-[#64748B]">
-                  <Info className="h-4 w-4 text-[#2563EB] shrink-0 mt-0.5" />
-                  <span>
-                    Visitor sessions provide restricted read-only evaluation access without
-                    internal employee permissions.
-                  </span>
+                <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3.5 space-y-2.5">
+                  <div className="flex items-start gap-2 text-xs text-[#1E3A8A]">
+                    <Info className="h-4 w-4 text-[#2563EB] shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Reviewers &amp; Community Evaluators:</strong> Enter the full interactive workspace immediately with 1 click (no email OTP required). Real user creation remains Admin-only.
+                    </span>
+                  </div>
+                  <ReviewerDemoButton
+                    label="Enter Live Demo Immediately (No OTP)"
+                    className="w-full h-10 rounded-md text-xs font-semibold"
+                    onError={(msg) => setError(msg)}
+                  />
+                </div>
+
+                <div className="relative py-1">
+                  <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                    <div className="w-full border-t border-[#E2E8F0]" />
+                  </div>
+                  <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
+                    <span className="bg-white px-2.5 text-[#94A3B8]">or verify guest email</span>
+                  </div>
                 </div>
 
                 <form onSubmit={handleVisitorOtpRequest} className="space-y-4 text-xs">
@@ -794,6 +810,21 @@ export default function LoginPage() {
                 </form>
 
                 {renderGoogleAuthSection('team')}
+
+                <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="text-xs">
+                    <p className="font-semibold text-[#172033]">Reviewing the project?</p>
+                    <p className="text-[11px] text-[#64748B]">
+                      Explore every module instantly without signing in.
+                    </p>
+                  </div>
+                  <ReviewerDemoButton
+                    label="Live Reviewer Demo"
+                    showArrow={true}
+                    className="h-8 px-3 rounded-md text-xs shrink-0"
+                    onError={(msg) => setError(msg)}
+                  />
+                </div>
               </div>
             )}
           </div>

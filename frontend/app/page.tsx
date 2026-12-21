@@ -12,6 +12,7 @@ import {
 import { BrandLockup } from '../components/ui/BrandLogo';
 import { PublicHeader } from '../components/layout/PublicHeader';
 import { HeroOperationsPreview } from '../components/landing/HeroOperationsPreview';
+import { ReviewerDemoButton } from '../components/auth/ReviewerDemoButton';
 
 export default function HomePage() {
   const jsonLd = {
@@ -67,11 +68,15 @@ export default function HomePage() {
           </p>
 
           <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3 ws-fade-rise ws-stagger-2">
+            <ReviewerDemoButton
+              label="Explore Live Demo (No Login)"
+              className="w-full sm:w-auto px-5 py-2.5 text-sm"
+            />
             <Link
               href="/login"
               className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-[#17243A] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#1E293B]"
             >
-              <span>Open Workspace</span>
+              <span>Team Sign In</span>
               <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
             </Link>
             <Link

@@ -210,5 +210,36 @@ describe('WorkSphere End-to-End API Integration Suite', () => {
       .set('Authorization', `Bearer ${adminToken}`);
     expect(checkDeleted.status).toBe(404);
   });
+
+  it('grants passwordless reviewer demo access across portal modules while keeping admin user creation locked', async () => {
+    const demoRes = await request(app).post('/api/v1/auth/reviewer-demo').send({});
+    expect(demoRes.status).toBe(200);
+    expect(demoRes.body.data.user.role).toBe('visitor');
+    const visitorToken = demoRes.body.data.token;
+
+    const endpoints = [
+      '/api/v1/auth/me',
+      '/api/v1/dashboard/stats',
+      '/api/v1/tasks',
+      '/api/v1/workload/heatmap',
+      '/api/v1/reports/utilization',
+      '/api/v1/chat/contacts',
+      '/api/v1/doubt-sessions',
+      '/api/v1/leaves',
+      '/api/v1/timesheets',
+      '/api/v1/projects',
+    ];
+
+    for (const ep of endpoints) {
+      const res = await request(app).get(ep).set('Authorization', `Bearer ${visitorToken}`);
+      expect(res.status).toBe(200);
+    }
+
+    const forbiddenRes = await request(app)
+      .post('/api/v1/users')
+      .set('Authorization', `Bearer ${visitorToken}`)
+      .send({ email: 'intruder@worksphere.io', firstName: 'Bad', lastName: 'Actor', role: 'admin' });
+    expect(forbiddenRes.status).toBe(403);
+  });
 });
 

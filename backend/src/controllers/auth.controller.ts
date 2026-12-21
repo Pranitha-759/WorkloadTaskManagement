@@ -608,7 +608,28 @@ export class AuthController {
 
       res.status(200).json({
         success: true,
-        message: 'Visitor verified — read-only showcase access granted',
+        message: 'Visitor verified — showcase evaluation access granted',
+        data: payload,
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, message: err.message });
+    }
+  }
+
+  static async reviewerDemoLogin(req: Request, res: Response): Promise<void> {
+    try {
+      const payload = await AuthController.buildVisitorSessionPayload(req, {
+        visitorId: '695000000000000000000001',
+        email: 'reviewer@worksphere.demo',
+        firstName: 'Community',
+        lastName: 'Reviewer',
+        contactType: 'reviewer_demo',
+        verifiedContact: 'reviewer@worksphere.demo',
+      });
+
+      res.status(200).json({
+        success: true,
+        message: 'Instant reviewer demo session granted',
         data: payload,
       });
     } catch (err: any) {

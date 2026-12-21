@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { BrandLockup } from '../ui/BrandLogo';
 import { ThemeToggle } from '../ui/ThemeToggle';
+import { ReviewerDemoButton } from '../auth/ReviewerDemoButton';
 
 const NAV_LINKS = [
   { href: '/', label: 'Home' },
@@ -55,12 +56,11 @@ export const PublicHeader: React.FC = () => {
           >
             Sign In
           </Link>
-          <Link
-            href="/login"
-            className="inline-flex items-center justify-center rounded-md bg-[#17243A] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#1E293B]"
-          >
-            Open Workspace
-          </Link>
+          <ReviewerDemoButton
+            label="Live Demo"
+            showArrow={false}
+            className="rounded-md px-3.5 py-2 text-[13px]"
+          />
         </div>
       </div>
 
