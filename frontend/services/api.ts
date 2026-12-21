@@ -41,6 +41,24 @@ export const clearClientCache = (pattern?: string): void => {
   });
 };
 
+export const broadcastWorkspaceSync = (): void => {
+  if (typeof window === 'undefined') return;
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel('worksphere:sync');
+      ch.postMessage({ type: 'refresh', ts: Date.now() });
+      ch.close();
+    }
+  } catch {
+    // Ignore unsupported BroadcastChannel environments
+  }
+  try {
+    localStorage.setItem('worksphere_last_sync', String(Date.now()));
+  } catch {
+    // Ignore storage quota errors
+  }
+};
+
 let activeRefreshPromise: Promise<string | null> | null = null;
 
 async function tryRefreshAccessToken(baseUrl: string): Promise<string | null> {
@@ -201,18 +219,27 @@ export const api = {
     return launchNetwork();
   },
 
-  post: <T>(endpoint: string, body?: any, options?: RequestInit & { timeoutMs?: number }): Promise<T> => {
+  post: async <T>(endpoint: string, body?: any, options?: RequestInit & { timeoutMs?: number }): Promise<T> => {
     clearClientCache();
-    return request<T>(endpoint, { method: 'POST', body: JSON.stringify(body), ...options });
+    const res = await request<T>(endpoint, { method: 'POST', body: JSON.stringify(body), ...options });
+    clearClientCache();
+    broadcastWorkspaceSync();
+    return res;
   },
 
-  patch: <T>(endpoint: string, body?: any, options?: RequestInit & { timeoutMs?: number }): Promise<T> => {
+  patch: async <T>(endpoint: string, body?: any, options?: RequestInit & { timeoutMs?: number }): Promise<T> => {
     clearClientCache();
-    return request<T>(endpoint, { method: 'PATCH', body: JSON.stringify(body), ...options });
+    const res = await request<T>(endpoint, { method: 'PATCH', body: JSON.stringify(body), ...options });
+    clearClientCache();
+    broadcastWorkspaceSync();
+    return res;
   },
 
-  delete: <T>(endpoint: string, options?: RequestInit & { timeoutMs?: number }): Promise<T> => {
+  delete: async <T>(endpoint: string, options?: RequestInit & { timeoutMs?: number }): Promise<T> => {
     clearClientCache();
-    return request<T>(endpoint, { method: 'DELETE', ...options });
+    const res = await request<T>(endpoint, { method: 'DELETE', ...options });
+    clearClientCache();
+    broadcastWorkspaceSync();
+    return res;
   },
 };

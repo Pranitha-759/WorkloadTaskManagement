@@ -118,13 +118,14 @@ export const KanbanBoard: React.FC = () => {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [deletingTask, setDeletingTask] = useState<Task | null>(null);
 
-  const fetchTasks = async (scopeOverride: 'team' | 'all' = managerScope) => {
+  const fetchTasks = async (scopeOverride: 'team' | 'all' = managerScope, forceFresh = false) => {
     try {
-      setIsLoading(true);
+      if (!forceFresh) setIsLoading(true);
       const tasksEndpoint = isManager ? `/tasks?scope=${scopeOverride}` : '/tasks';
+      const reqOpts = forceFresh ? { noCache: true } : undefined;
       const [tasksRes, centresRes]: [any, any] = await Promise.all([
-        api.get(tasksEndpoint),
-        api.get('/centres').catch(() => ({ data: [] })),
+        api.get(tasksEndpoint, reqOpts),
+        api.get('/centres', reqOpts).catch(() => ({ data: [] })),
       ]);
       if (tasksRes.success) {
         setTasks(tasksRes.data || []);
@@ -140,8 +141,8 @@ export const KanbanBoard: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchTasks(managerScope);
-    const onRefresh = () => fetchTasks(managerScope);
+    fetchTasks(managerScope, false);
+    const onRefresh = () => fetchTasks(managerScope, true);
     window.addEventListener('worksphere:refresh', onRefresh);
     return () => window.removeEventListener('worksphere:refresh', onRefresh);
   }, [managerScope, isManager]);

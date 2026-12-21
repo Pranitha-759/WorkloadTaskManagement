@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
+import { io, Socket } from 'socket.io-client';
 import { Sidebar, MobileBottomNav } from '../../components/layout/Sidebar';
 import { TopNav } from '../../components/layout/TopNav';
 import { DashboardTransition } from '../../components/layout/DashboardTransition';
@@ -54,13 +55,63 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         clearClientCache();
         logout();
         router.push('/login');
+      } else if (e.key === 'worksphere_last_sync') {
+        clearClientCache();
+        window.dispatchEvent(new Event('worksphere:refresh'));
       }
     };
+    const handleTabFocus = () => {
+      if (document.visibilityState === 'visible') {
+        clearClientCache();
+        window.dispatchEvent(new Event('worksphere:refresh'));
+      }
+    };
+
+    let syncChannel: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        syncChannel = new BroadcastChannel('worksphere:sync');
+        syncChannel.onmessage = () => {
+          clearClientCache();
+          window.dispatchEvent(new Event('worksphere:refresh'));
+        };
+      }
+    } catch {
+      syncChannel = null;
+    }
+
+    let orgSocket: Socket | null = null;
+    const token =
+      typeof window !== 'undefined'
+        ? localStorage.getItem('worksphere_token') || sessionStorage.getItem('worksphere_token')
+        : null;
+    if (token) {
+      const configured = process.env.NEXT_PUBLIC_API_URL || '';
+      const socketUrl =
+        configured && !configured.includes('localhost:5000')
+          ? configured.replace(/\/api\/v1\/?$/, '')
+          : undefined;
+      orgSocket = io(socketUrl || '', {
+        auth: { token },
+        transports: ['polling', 'websocket'],
+      });
+      const triggerGlobalRefresh = () => {
+        clearClientCache();
+        window.dispatchEvent(new Event('worksphere:refresh'));
+      };
+      orgSocket.on('task:deleted', triggerGlobalRefresh);
+      orgSocket.on('task:updated', triggerGlobalRefresh);
+    }
+
     window.addEventListener('worksphere:session-expired', handleSessionExpired);
     window.addEventListener('storage', handleStorageChange);
+    document.addEventListener('visibilitychange', handleTabFocus);
     return () => {
       window.removeEventListener('worksphere:session-expired', handleSessionExpired);
       window.removeEventListener('storage', handleStorageChange);
+      document.removeEventListener('visibilitychange', handleTabFocus);
+      if (syncChannel) syncChannel.close();
+      if (orgSocket) orgSocket.disconnect();
     };
   }, []);
 

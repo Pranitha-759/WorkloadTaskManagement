@@ -5,6 +5,9 @@ import { Task, ITask } from '../models/Task.js';
 import { Project } from '../models/Project.js';
 import { User } from '../models/User.js';
 import { TeamMessage } from '../models/TeamMessage.js';
+import { Timesheet } from '../models/Timesheet.js';
+import { Notification } from '../models/Notification.js';
+import { DoubtSession } from '../models/DoubtSession.js';
 import { NotificationService } from '../services/notification.service.js';
 import { EmailService } from '../services/email.service.js';
 import { TaskAssignmentHistory } from '../models/TaskAssignmentHistory.js';
@@ -865,6 +868,9 @@ export class TaskController {
         .lean();
       const enriched = enrichTaskWithStages(populatedUpdated || task.toObject());
       NotificationService.broadcastToRoom(`project:${task.project}`, 'task:updated', enriched);
+      if (req.user?.organizationId) {
+        NotificationService.broadcastToRoom(`org:${req.user.organizationId}`, 'task:updated', enriched);
+      }
 
       res.status(200).json({ success: true, data: enriched });
     } catch (err: any) {
@@ -1095,6 +1101,9 @@ export class TaskController {
 
       const enriched = enrichTaskWithStages(populated || task.toObject());
       NotificationService.broadcastToRoom(`project:${task.project}`, 'task:updated', enriched);
+      if (req.user?.organizationId) {
+        NotificationService.broadcastToRoom(`org:${req.user.organizationId}`, 'task:updated', enriched);
+      }
 
       res.status(200).json({ success: true, data: enriched });
     } catch (err: any) {
@@ -1309,6 +1318,9 @@ export class TaskController {
 
       const enriched = enrichTaskWithStages(populated || task.toObject());
       NotificationService.broadcastToRoom(`project:${task.project}`, 'task:updated', enriched);
+      if (req.user?.organizationId) {
+        NotificationService.broadcastToRoom(`org:${req.user.organizationId}`, 'task:updated', enriched);
+      }
 
       res.status(201).json({ success: true, data: enriched });
     } catch (err: any) {
@@ -1692,6 +1704,9 @@ export class TaskController {
 
       const enriched = enrichTaskWithStages(populated || task.toObject());
       NotificationService.broadcastToRoom(`project:${task.project}`, 'task:updated', enriched);
+      if (req.user?.organizationId) {
+        NotificationService.broadcastToRoom(`org:${req.user.organizationId}`, 'task:updated', enriched);
+      }
 
       res.status(200).json({
         success: true,
@@ -1724,11 +1739,29 @@ export class TaskController {
         return;
       }
 
-      await Task.findByIdAndDelete(task._id);
-      await TaskAssignmentHistory.deleteMany({ taskId: task._id }).catch(() => null);
+      const deletedId = task._id.toString();
+      const deletedKey = task.key;
+      const projectId = task.project?.toString();
+
+      await Promise.all([
+        Task.findByIdAndDelete(task._id),
+        TaskAssignmentHistory.deleteMany({ taskId: task._id }),
+        Timesheet.deleteMany({ taskId: task._id }),
+        Notification.deleteMany({ entityId: task._id, entityType: 'task' }),
+        DoubtSession.updateMany({ taskId: task._id }, { $unset: { taskId: 1 } }),
+        TeamMessage.updateMany({ taskId: task._id }, { $unset: { taskId: 1 } }),
+      ]);
       memoryCache.flush();
 
-      res.status(200).json({ success: true, message: 'Task deleted successfully' });
+      const deletedPayload = { taskId: deletedId, key: deletedKey, projectId };
+      if (projectId) {
+        NotificationService.broadcastToRoom(`project:${projectId}`, 'task:deleted', deletedPayload);
+      }
+      if (req.user?.organizationId) {
+        NotificationService.broadcastToRoom(`org:${req.user.organizationId}`, 'task:deleted', deletedPayload);
+      }
+
+      res.status(200).json({ success: true, message: 'Task deleted permanently across database and portals' });
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });
     }

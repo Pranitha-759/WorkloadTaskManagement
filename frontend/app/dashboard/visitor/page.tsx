@@ -169,17 +169,25 @@ export default function VisitorDashboardPage() {
   const [activeRoleTab, setActiveRoleTab] = useState<ShowcaseRoleKey>('admin');
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
+  const fetchVisitorDashboard = (forceFresh = false) => {
+    const opts = forceFresh ? { noCache: true } : { swr: true };
     Promise.all([
-      api.get('/dashboard/stats').then((res: any) => {
+      api.get('/dashboard/stats', opts).then((res: any) => {
         if (res.success) setStats(res.data);
       }),
-      api.get('/centres/summary').then((res: any) => {
+      api.get('/centres/summary', { ttlMs: 60000, ...opts }).then((res: any) => {
         if (res.success) setCentres(res.data || []);
       }),
     ])
       .catch((err) => console.error(err))
       .finally(() => setIsLoading(false));
+  };
+
+  useEffect(() => {
+    fetchVisitorDashboard(false);
+    const onRefresh = () => fetchVisitorDashboard(true);
+    window.addEventListener('worksphere:refresh', onRefresh);
+    return () => window.removeEventListener('worksphere:refresh', onRefresh);
   }, []);
 
   if (isLoading) {
