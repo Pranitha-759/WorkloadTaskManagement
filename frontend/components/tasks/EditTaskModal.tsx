@@ -68,10 +68,11 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({
     setDueDate(toInputDate(task.dueDate, 5));
     setError(null);
 
+    const usersEndpoint = ['manager', 'lead'].includes(user?.role || '') ? '/users?scope=team' : '/users';
     Promise.all([
       api.get('/projects').then((res: any) => setProjects(res.data || [])),
       api.get('/departments').then((res: any) => setDepartments(res.data || [])),
-      api.get('/users').then((res: any) => setUsers(res.data || [])),
+      api.get(usersEndpoint).then((res: any) => setUsers(res.data || [])),
     ]).catch((err) => console.error('Failed to load edit task lookups', err));
   }, [open, task]);
 
@@ -201,11 +202,21 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({
               className="w-full rounded-md border border-slate-200 px-3 py-2 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25"
             >
               <option value="">Unassigned</option>
-              {users.map((u) => (
-                <option key={u._id} value={u._id}>
-                  {u.firstName} {u.lastName} ({u.role})
-                </option>
-              ))}
+              {users.map((u) => {
+                const roleText =
+                  u.role === 'lead'
+                    ? 'Team Lead'
+                    : u.role === 'manager'
+                    ? 'Manager'
+                    : u.role === 'admin'
+                    ? 'Admin'
+                    : 'Employee';
+                return (
+                  <option key={u._id} value={u._id}>
+                    {u.firstName} {u.lastName} ({roleText})
+                  </option>
+                );
+              })}
             </select>
           </div>
 

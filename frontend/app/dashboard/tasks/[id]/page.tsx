@@ -130,9 +130,10 @@ export default function TaskDetailPage() {
     if (!taskId) return;
     try {
       setIsLoading(true);
+      const usersEndpoint = ['manager', 'lead'].includes(user?.role || '') ? '/users?scope=team' : '/users';
       const [taskRes, usersRes]: any = await Promise.all([
         api.get(`/tasks/${taskId}`),
-        api.get('/users').catch(() => ({ success: false, data: [] })),
+        api.get(usersEndpoint).catch(() => ({ success: false, data: [] })),
       ]);
       if (taskRes.success && taskRes.data) {
         setTask(taskRes.data);
@@ -787,11 +788,21 @@ export default function TaskDetailPage() {
                           title="Assign Stakeholder / Owner for this stage"
                         >
                           <option value="">Unassigned Stakeholder</option>
-                          {users.map((u) => (
-                            <option key={u._id} value={u._id}>
-                              {u.firstName} {u.lastName} ({u.role})
-                            </option>
-                          ))}
+                          {users.map((u) => {
+                            const roleText =
+                              u.role === 'lead'
+                                ? 'Team Lead'
+                                : u.role === 'manager'
+                                ? 'Manager'
+                                : u.role === 'admin'
+                                ? 'Admin'
+                                : 'Employee';
+                            return (
+                              <option key={u._id} value={u._id}>
+                                {u.firstName} {u.lastName} ({roleText})
+                              </option>
+                            );
+                          })}
                         </select>
                       </div>
                     ) : (
@@ -1019,11 +1030,21 @@ export default function TaskDetailPage() {
               className="sm:col-span-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800"
             >
               <option value="">Assign owner...</option>
-              {users.map((u) => (
-                <option key={u._id} value={u._id}>
-                  {u.firstName} {u.lastName}
-                </option>
-              ))}
+              {users.map((u) => {
+                const roleText =
+                  u.role === 'lead'
+                    ? 'Team Lead'
+                    : u.role === 'manager'
+                    ? 'Manager'
+                    : u.role === 'admin'
+                    ? 'Admin'
+                    : 'Employee';
+                return (
+                  <option key={u._id} value={u._id}>
+                    {u.firstName} {u.lastName} ({roleText})
+                  </option>
+                );
+              })}
             </select>
             <Button
               type="submit"

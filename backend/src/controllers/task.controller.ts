@@ -493,8 +493,9 @@ export class TaskController {
 
       const andClauses: any[] = [];
       const requestedScope = String(req.query.scope || '').toLowerCase();
-      const allowManagerAllScope = req.user?.role === 'manager' && requestedScope === 'all';
-      if (allowManagerAllScope) {
+      const allowAllScope =
+        ['manager', 'lead'].includes(req.user?.role || '') && requestedScope === 'all';
+      if (allowAllScope) {
         if (req.user?.organizationId) {
           const orgProjectIds = await Project.find({ organizationId: req.user.organizationId }).distinct('_id');
           andClauses.push({ project: { $in: orgProjectIds } });

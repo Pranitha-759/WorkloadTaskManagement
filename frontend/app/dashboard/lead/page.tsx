@@ -10,6 +10,8 @@ import {
   Sparkles,
   ArrowRight,
   Activity,
+  Layers,
+  Briefcase,
 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { Card, CardHeader, CardTitle, CardContent } from '../../../components/ui/card';
@@ -24,23 +26,34 @@ export default function LeadDashboardPage() {
   const [stats, setStats] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [teamTab, setTeamTab] = useState<'tree' | 'direct'>('tree');
+  const [taskScope, setTaskScope] = useState<'team' | 'all'>('team');
+  const [isSwitchingScope, setIsSwitchingScope] = useState(false);
 
-  const loadLeadDashboard = (forceFresh = false) => {
+  const loadLeadDashboard = (forceFresh = false, scopeOverride: 'team' | 'all' = taskScope) => {
     api
-      .get('/dashboard/stats', forceFresh ? { noCache: true } : { swr: true })
+      .get(`/dashboard/stats?scope=${scopeOverride}`, forceFresh ? { noCache: true } : { swr: true })
       .then((res: any) => {
         if (res.success) setStats(res.data);
       })
       .catch((err) => console.error(err))
-      .finally(() => setIsLoading(false));
+      .finally(() => {
+        setIsLoading(false);
+        setIsSwitchingScope(false);
+      });
   };
 
   useEffect(() => {
-    loadLeadDashboard(false);
-    const onRefresh = () => loadLeadDashboard(true);
+    loadLeadDashboard(false, taskScope);
+    const onRefresh = () => loadLeadDashboard(true, taskScope);
     window.addEventListener('worksphere:refresh', onRefresh);
     return () => window.removeEventListener('worksphere:refresh', onRefresh);
-  }, []);
+  }, [taskScope]);
+
+  const handleTaskScopeChange = (nextScope: 'team' | 'all') => {
+    if (nextScope === taskScope) return;
+    setIsSwitchingScope(true);
+    setTaskScope(nextScope);
+  };
 
   if (isLoading) {
     return (
@@ -54,6 +67,7 @@ export default function LeadDashboardPage() {
   const activeTasks = stats?.activeTasks || [];
   const blockedTasks = stats?.blockedTasks || [];
   const teamMembers = stats?.teamMembers || [];
+  const scopedProjects = stats?.projects || [];
   const supervisedTeamNames: string[] = stats?.supervisedTeamNames || [];
 
   return (
@@ -67,12 +81,32 @@ export default function LeadDashboardPage() {
               : 'Sprint execution, blocker resolution, cross-role task tracking, and team progress'}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button href="/dashboard/workload" size="sm" variant="teal" className="gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant={taskScope === 'team' ? 'default' : 'outline'}
+            onClick={() => handleTaskScopeChange('team')}
+            className="gap-1.5 whitespace-nowrap"
+          >
+            <Users className="h-3.5 w-3.5" />
+            <span>My Team Tasks</span>
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={taskScope === 'all' ? 'default' : 'outline'}
+            onClick={() => handleTaskScopeChange('all')}
+            className="gap-1.5 whitespace-nowrap"
+          >
+            <Layers className="h-3.5 w-3.5" />
+            <span>All Tasks</span>
+          </Button>
+          <Button href="/dashboard/workload" size="sm" variant="teal" className="gap-1.5 whitespace-nowrap">
             <Activity className="h-3.5 w-3.5" />
             <span>Team Capacity</span>
           </Button>
-          <Button href="/dashboard/tasks" size="sm" variant="default" className="gap-1.5">
+          <Button href={`/dashboard/tasks?scope=${taskScope}`} size="sm" variant="sky" className="gap-1.5 whitespace-nowrap">
             <CheckSquare className="h-3.5 w-3.5" />
             <span>Task Board</span>
           </Button>
@@ -107,14 +141,73 @@ export default function LeadDashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         {/* Active Tasks In Progress with Progress & Assigner */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between border-b border-[#E2E8F0] px-5 py-3.5">
-            <div>
-              <CardTitle className="text-[15px] font-semibold text-[#172033]">Sprint Active Workload &amp; Progress</CardTitle>
-              <p className="text-xs text-[#64748B]">Completion progress and task owners</p>
+          <CardHeader className="border-b border-[#E2E8F0] px-5 py-3.5 space-y-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-2">
+                  <CardTitle className="text-[15px] font-semibold text-[#172033]">
+                    {taskScope === 'team' ? 'My Team Projects & Sprint Tasks' : 'All Portal Tasks & Projects'}
+                  </CardTitle>
+                  {isSwitchingScope && (
+                    <span className="text-[11px] font-medium text-[#2563EB]">Updating...</span>
+                  )}
+                </div>
+                <p className="text-xs text-[#64748B]">
+                  {taskScope === 'team'
+                    ? 'Showing only projects and tasks assigned to your team'
+                    : 'Showing all tasks across the portal'}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 self-start sm:self-auto">
+                <div className="flex items-center gap-1 bg-[#F5F7FA] p-1 rounded-md border border-[#E2E8F0] text-xs font-medium">
+                  <button
+                    type="button"
+                    onClick={() => handleTaskScopeChange('team')}
+                    className={`px-2.5 py-1 rounded transition-colors cursor-pointer ${
+                      taskScope === 'team'
+                        ? 'bg-[#1E3A8A] text-white shadow-xs font-semibold'
+                        : 'text-[#64748B] hover:text-[#172033]'
+                    }`}
+                  >
+                    My Team Tasks
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleTaskScopeChange('all')}
+                    className={`px-2.5 py-1 rounded transition-colors cursor-pointer ${
+                      taskScope === 'all'
+                        ? 'bg-[#1E3A8A] text-white shadow-xs font-semibold'
+                        : 'text-[#64748B] hover:text-[#172033]'
+                    }`}
+                  >
+                    All Tasks
+                  </button>
+                </div>
+                <Link
+                  href={`/dashboard/tasks?scope=${taskScope}`}
+                  className="text-xs text-[#2563EB] hover:underline font-medium flex items-center gap-1 shrink-0"
+                >
+                  Task Board <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
             </div>
-            <Link href="/dashboard/tasks" className="text-xs text-[#2563EB] hover:underline font-medium flex items-center gap-1 shrink-0">
-              Task Board <ArrowRight className="h-3 w-3" />
-            </Link>
+            {scopedProjects.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-medium text-[#64748B] mr-1">
+                  {taskScope === 'team' ? 'Team Projects:' : 'Portal Projects:'}
+                </span>
+                {scopedProjects.map((proj: any) => (
+                  <Link
+                    key={proj._id}
+                    href={`/dashboard/tasks?scope=${taskScope}`}
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 transition-colors"
+                  >
+                    <Briefcase className="h-3 w-3" />
+                    <span>{proj.title || proj.key}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
           </CardHeader>
           <CardContent className="p-4 space-y-3">
             {activeTasks.length === 0 ? (

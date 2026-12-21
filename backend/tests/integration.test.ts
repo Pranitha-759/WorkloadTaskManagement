@@ -117,6 +117,16 @@ describe('WorkSphere End-to-End API Integration Suite', () => {
     expect(managerAllRes.status).toBe(200);
     expect(managerAllRes.body.data.length).toBe(adminRes.body.data.length);
 
+    const [allUsersRes, teamUsersRes] = await Promise.all([
+      request(app).get('/api/v1/users').set('Authorization', `Bearer ${adminToken}`),
+      request(app).get('/api/v1/users?scope=team').set('Authorization', `Bearer ${managerToken}`),
+    ]);
+    expect(allUsersRes.status).toBe(200);
+    expect(teamUsersRes.status).toBe(200);
+    expect(teamUsersRes.body.data.length).toBeGreaterThan(0);
+    expect(teamUsersRes.body.data.length).toBeLessThan(allUsersRes.body.data.length);
+    expect(teamUsersRes.body.data[0].role).toBeDefined();
+
     sampleTaskId = adminRes.body.data[0]._id;
   });
 

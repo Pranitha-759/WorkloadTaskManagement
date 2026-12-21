@@ -75,11 +75,12 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
           setDepartmentId(leadDeptId);
         }
       }
+      const usersEndpoint = ['manager', 'lead'].includes(user?.role || '') ? '/users?scope=team' : '/users';
       Promise.all([
         api.get('/projects').then((res: any) => setProjects(res.data || [])),
         api.get('/departments').then((res: any) => setDepartments(res.data || [])),
         api.get('/skills').then((res: any) => setSkills(res.data || [])),
-        api.get('/users').then((res: any) => setUsers(res.data || [])).catch(() => null),
+        api.get(usersEndpoint).then((res: any) => setUsers(res.data || [])).catch(() => null),
       ]).catch((err) => console.error(err));
     }
   }, [open, user?._id, user?.role]);
@@ -338,11 +339,21 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                   className="col-span-3 h-7 rounded-md border border-slate-200 bg-white px-2 text-[11px] text-slate-800"
                 >
                   <option value="">Unassigned</option>
-                  {users.map((u) => (
-                    <option key={u._id} value={u._id}>
-                      {u.firstName} {u.lastName}
-                    </option>
-                  ))}
+                  {users.map((u) => {
+                    const roleText =
+                      u.role === 'lead'
+                        ? 'Team Lead'
+                        : u.role === 'manager'
+                        ? 'Manager'
+                        : u.role === 'admin'
+                        ? 'Admin'
+                        : 'Employee';
+                    return (
+                      <option key={u._id} value={u._id}>
+                        {u.firstName} {u.lastName} ({roleText})
+                      </option>
+                    );
+                  })}
                 </select>
                 <div className="col-span-1 flex justify-end">
                   {stages.length > 1 && (

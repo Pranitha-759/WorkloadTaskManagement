@@ -12,6 +12,7 @@ import { EmailService } from '../services/email.service.js';
 import { memoryCache } from '../utils/cache.js';
 import { resolveBestManagerForEmployee } from '../utils/roleSpecialization.js';
 import { pickIndianAvatar } from '../utils/indianAvatar.js';
+import { resolveRoleTaskScope } from '../utils/leadScope.js';
 
 function generateTemporaryPassword(): string {
   const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -38,8 +39,12 @@ export class UserController {
   static async getUsers(req: AuthRequest, res: Response): Promise<void> {
     try {
       const orgId = req.user?.organizationId;
-      const { role, departmentId, search } = req.query;
-      const cacheKey = `users_list:${orgId}:${role || ''}:${departmentId || ''}:${search || ''}`;
+      const { role, departmentId, search, scope } = req.query;
+      const isTeamScoped =
+        String(scope || '').toLowerCase() === 'team' &&
+        ['manager', 'lead'].includes(req.user?.role || '');
+
+      const cacheKey = `users_list:${orgId}:${isTeamScoped ? `${req.user?.role}:${req.user?._id}` : ''}:${role || ''}:${departmentId || ''}:${search || ''}`;
       const cached = memoryCache.get(cacheKey);
       if (cached) {
         res.status(200).json(cached);
@@ -47,6 +52,18 @@ export class UserController {
       }
 
       const query: any = { organizationId: orgId, isActive: true };
+      if (isTeamScoped && req.user) {
+        const roleScope = await resolveRoleTaskScope(req.user);
+        const allowedIds = new Set<string>(roleScope.memberIds);
+        allowedIds.add(String(req.user._id));
+        if (req.user.role === 'lead') {
+          const leadDoc = await User.findById(req.user._id).select('managerId').lean();
+          if (leadDoc?.managerId) {
+            allowedIds.add(leadDoc.managerId.toString());
+          }
+        }
+        query._id = { $in: Array.from(allowedIds) };
+      }
       if (role) query.role = role;
       if (departmentId) query.departmentId = departmentId;
       if (search) {
@@ -64,6 +81,15 @@ export class UserController {
         .populate('centreId', 'name location')
         .sort({ firstName: 1 })
         .lean();
+
+      if (isTeamScoped) {
+        const roleOrder: Record<string, number> = { manager: 0, lead: 1, employee: 2, admin: 3 };
+        users.sort((a: any, b: any) => {
+          const rDiff = (roleOrder[a.role] ?? 9) - (roleOrder[b.role] ?? 9);
+          if (rDiff !== 0) return rDiff;
+          return `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`);
+        });
+      }
 
       const payload = { success: true, count: users.length, data: users };
       memoryCache.set(cacheKey, payload, 25);

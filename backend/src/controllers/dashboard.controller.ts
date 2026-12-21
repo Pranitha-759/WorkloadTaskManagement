@@ -239,37 +239,53 @@ export class DashboardController {
       }
 
       if (user.role === 'lead') {
-        // --- Team Lead Dashboard Stats (Scoped to Supervised Team) ---
+        // --- Team Lead Dashboard Stats (Supports 'team' default or 'all' portal-wide view) ---
         const roleScope = await resolveRoleTaskScope(user);
         const teamObjectIds = roleScope.teamIds.map((id) => new mongoose.Types.ObjectId(id));
         const memberObjectIds = roleScope.memberIds.map((id) => new mongoose.Types.ObjectId(id));
-        const leadTaskFilter = roleScope.taskFilter || {};
+        const isAllPortalScope = scopeParam === 'all';
+        const orgProjectIds = isAllPortalScope
+          ? await Project.find({ organizationId: orgId }).distinct('_id')
+          : [];
+        const activeLeadTaskFilter = isAllPortalScope
+          ? { project: { $in: orgProjectIds } }
+          : roleScope.taskFilter || {};
 
-        const [teamMembers, teamTasks, pendingTimesheets, supervisedTeams] = await Promise.all([
+        const [teamMembers, scopedTasks, pendingTimesheets, supervisedTeams, scopedProjects] = await Promise.all([
           User.find({ _id: { $in: memberObjectIds }, isActive: true })
             .select('firstName lastName title avatar email role')
             .sort({ firstName: 1 })
             .lean(),
-          Task.find(leadTaskFilter)
+          Task.find(activeLeadTaskFilter)
             .select('-attachments.url -stages.submittedAttachment.url -stages.comments.imageUrl -activityHistory')
             .populate('assignee', 'firstName lastName avatar email title')
             .populate('creator', 'firstName lastName email role')
             .populate('project', 'title key')
             .sort({ updatedAt: -1 })
+            .limit(isAllPortalScope ? 100 : 50)
             .lean(),
           Timesheet.countDocuments({ status: 'submitted', employeeId: { $in: memberObjectIds } }),
           teamObjectIds.length > 0
             ? Team.find({ _id: { $in: teamObjectIds }, isActive: true }).select('name').lean()
             : Promise.resolve([]),
+          Project.find(
+            isAllPortalScope
+              ? { organizationId: orgId, status: { $ne: 'completed' } }
+              : roleScope.projectIds.length > 0
+              ? { _id: { $in: roleScope.projectIds.map((id) => new mongoose.Types.ObjectId(id)) }, status: { $ne: 'completed' } }
+              : { organizationId: orgId, status: { $ne: 'completed' }, teamId: { $in: teamObjectIds } }
+          )
+            .select('title key status')
+            .lean(),
         ]);
 
-        const teamTasksWithProgress = teamTasks.map((t) => enrichTaskWithStages(t));
+        const tasksWithProgress = scopedTasks.map((t) => enrichTaskWithStages(t));
 
-        const activeTasks = teamTasksWithProgress.filter((t) =>
+        const activeTasks = tasksWithProgress.filter((t) =>
           ['todo', 'in_progress', 'under_review', 'blocked'].includes(t.status)
         );
-        const blockedTasks = teamTasksWithProgress.filter((t) => t.status === 'blocked');
-        const overdueTasks = teamTasksWithProgress.filter(
+        const blockedTasks = tasksWithProgress.filter((t) => t.status === 'blocked');
+        const overdueTasks = tasksWithProgress.filter(
           (t) => t.status !== 'completed' && new Date(t.dueDate) < new Date()
         );
 
@@ -279,7 +295,7 @@ export class DashboardController {
           data: {
             overview: {
               membersCount: teamMembers.length,
-              totalTasksCount: teamTasks.length,
+              totalTasksCount: scopedTasks.length,
               activeTasksCount: activeTasks.length,
               blockedTasksCount: blockedTasks.length,
               overdueTasksCount: overdueTasks.length,
@@ -287,8 +303,10 @@ export class DashboardController {
             },
             supervisedTeamNames: supervisedTeams.map((t: any) => t.name),
             teamMembers,
+            projects: scopedProjects,
             blockedTasks,
-            activeTasks: activeTasks.slice(0, 10),
+            activeTasks: isAllPortalScope ? tasksWithProgress : activeTasks.slice(0, 15),
+            taskScope: scopeParam,
           },
         };
         memoryCache.set(cacheKey, responseData, 20);

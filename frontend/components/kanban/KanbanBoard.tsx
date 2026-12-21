@@ -94,7 +94,7 @@ function getProgressBarTone(status: TaskStatus): string {
 export const KanbanBoard: React.FC = () => {
   const router = useRouter();
   const { user } = useAuthStore();
-  const isManager = user?.role === 'manager';
+  const isManager = user?.role === 'manager' || user?.role === 'lead';
   const [managerScope, setManagerScope] = useState<'team' | 'all'>(() => {
     if (typeof window !== 'undefined') {
       const param = new URLSearchParams(window.location.search).get('scope');
