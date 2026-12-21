@@ -8,6 +8,7 @@ import {
   Users,
   ArrowRight,
   Calendar,
+  Eye,
 } from 'lucide-react';
 import { BrandLockup } from '../components/ui/BrandLogo';
 import { PublicHeader } from '../components/layout/PublicHeader';
@@ -68,10 +69,14 @@ export default function HomePage() {
           </p>
 
           <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3 ws-fade-rise ws-stagger-2">
-            <ReviewerDemoButton
-              label="Explore Live Demo (No Login)"
-              className="w-full sm:w-auto px-5 py-2.5 text-sm"
-            />
+            <Link
+              href="/demo"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8]"
+            >
+              <Eye className="h-4 w-4" strokeWidth={1.75} />
+              <span>Explore Live Demo (No Login)</span>
+              <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+            </Link>
             <Link
               href="/login"
               className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-[#17243A] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#1E293B]"

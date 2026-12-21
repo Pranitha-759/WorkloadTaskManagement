@@ -3,9 +3,9 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Eye } from 'lucide-react';
 import { BrandLockup } from '../ui/BrandLogo';
 import { ThemeToggle } from '../ui/ThemeToggle';
-import { ReviewerDemoButton } from '../auth/ReviewerDemoButton';
 
 const NAV_LINKS = [
   { href: '/', label: 'Home' },
@@ -56,11 +56,13 @@ export const PublicHeader: React.FC = () => {
           >
             Sign In
           </Link>
-          <ReviewerDemoButton
-            label="Live Demo"
-            showArrow={false}
-            className="rounded-md px-3.5 py-2 text-[13px]"
-          />
+          <Link
+            href="/demo"
+            className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] px-3.5 py-2 text-[13px] font-medium text-white transition-colors"
+          >
+            <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span>Live Demo</span>
+          </Link>
         </div>
       </div>
 

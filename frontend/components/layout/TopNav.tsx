@@ -218,8 +218,13 @@ export const TopNav: React.FC<TopNavProps> = ({
   });
 
   const handleLogout = () => {
+    const returnToDemo = Boolean(user?.isDemoEvaluator || user?.role === 'visitor');
     logout();
-    router.push('/login');
+    if (typeof window !== 'undefined') {
+      window.location.href = returnToDemo ? '/demo' : '/login';
+    } else {
+      router.push(returnToDemo ? '/demo' : '/login');
+    }
   };
 
   return (
@@ -723,7 +728,7 @@ export const TopNav: React.FC<TopNavProps> = ({
             <span className="text-[11px] text-[#64748B] truncate max-w-[130px]">{user?.title}</span>
           </div>
 
-          {user?.role !== 'visitor' && onOpenChangePassword && (
+          {user?.role !== 'visitor' && !user?.isDemoEvaluator && onOpenChangePassword && (
             <button
               onClick={onOpenChangePassword}
               className="rounded-md h-8 w-8 flex items-center justify-center text-[#64748B] hover:bg-[#F5F7FA] hover:text-[#172033] transition-colors cursor-pointer"

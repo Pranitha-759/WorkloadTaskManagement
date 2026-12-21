@@ -22,7 +22,6 @@ import { Input } from '../../components/ui/input';
 import { AuthSplitShell } from '../../components/auth/AuthSplitShell';
 import { ChangePasswordForm } from '../../components/auth/ChangePasswordForm';
 import {
-  ReviewerDemoButton,
   EVALUATOR_ROLE_CARDS,
   enterEvaluatorRole,
 } from '../../components/auth/ReviewerDemoButton';
@@ -714,12 +713,14 @@ export default function LoginPage() {
                     })}
                   </div>
 
-                  <ReviewerDemoButton
-                    role="visitor"
-                    label="Or Open Visitor Overview Hub (All-in-One)"
-                    className="w-full h-9 rounded-md text-xs font-medium bg-[#17243A] hover:bg-[#1E293B]"
-                    onError={(msg) => setError(msg)}
-                  />
+                  <Link
+                    href="/demo"
+                    className="w-full h-9 rounded-md text-xs font-medium bg-[#17243A] hover:bg-[#1E293B] text-white inline-flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>Open Full-Screen 4-Role Demo Page</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
                 </div>
 
                 <div className="relative py-1">
@@ -870,12 +871,14 @@ export default function LoginPage() {
                       Explore every module instantly without signing in.
                     </p>
                   </div>
-                  <ReviewerDemoButton
-                    label="Live Reviewer Demo"
-                    showArrow={true}
-                    className="h-8 px-3 rounded-md text-xs shrink-0"
-                    onError={(msg) => setError(msg)}
-                  />
+                  <Link
+                    href="/demo"
+                    className="h-8 px-3 rounded-md text-xs shrink-0 inline-flex items-center justify-center gap-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-medium transition-colors"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>Open Live Demo</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
                 </div>
               </div>
             )}
