@@ -30,7 +30,8 @@ const LEGACY_EMAIL_ALIASES: Record<string, string> = {
   'mohith.varma@worksphere.io': 'khushi.bhadana@worksphere.io',
   'mahitha.nair@worksphere.io': 'shraddha.bhardwaj@worksphere.io',
   'priya.sharma@worksphere.io': 'khushibhadana404@gmail.com',
-  'david.miller@worksphere.io': 'nitish.naidu@worksphere.io',
+  'david.miller@worksphere.io': 'shraddha.girijesh@worksphere.io',
+  'nitish.naidu@worksphere.io': 'shraddha.girijesh@worksphere.io',
   'rahul.kapoor@worksphere.io': 'nithin.chowdary@worksphere.io',
   'amara.okafor@worksphere.io': 'amulya.menon@worksphere.io',
 };
