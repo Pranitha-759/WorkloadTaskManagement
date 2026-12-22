@@ -58,6 +58,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   const [newsMessage, setNewsMessage] = useState('');
   const [postingNews, setPostingNews] = useState(false);
   const [newsFeedback, setNewsFeedback] = useState('');
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   // Global search state
   const [searchQuery, setSearchQuery] = useState('');
@@ -80,6 +81,7 @@ export const TopNav: React.FC<TopNavProps> = ({
         setShowRoleMenu(false);
         setShowNotifMenu(false);
         setShowSearchDropdown(false);
+        setShowLogoutConfirm(false);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -221,6 +223,14 @@ export const TopNav: React.FC<TopNavProps> = ({
   });
 
   const handleLogout = () => {
+    setShowRoleMenu(false);
+    setShowNotifMenu(false);
+    setShowSearchDropdown(false);
+    setShowLogoutConfirm(true);
+  };
+
+  const confirmLogout = () => {
+    setShowLogoutConfirm(false);
     const returnToDemo = Boolean(user?.isDemoEvaluator || user?.role === 'visitor');
     logout();
     if (typeof window !== 'undefined') {
@@ -821,6 +831,64 @@ export const TopNav: React.FC<TopNavProps> = ({
                 </Button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Logout Confirmation Popup */}
+      {showLogoutConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-[1px] p-4"
+          onClick={() => setShowLogoutConfirm(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="logout-confirm-title"
+        >
+          <div
+            className="w-full max-w-sm rounded-lg border border-[#E2E8F0] bg-white shadow-xl ws-modal-enter overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-5">
+              <div className="flex items-start gap-3">
+                <div className="h-9 w-9 rounded-full bg-red-50 border border-red-200 flex items-center justify-center text-[#DC2626] shrink-0">
+                  <LogOut className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 id="logout-confirm-title" className="text-sm font-semibold text-[#172033]">
+                    Are you sure you want to log out?
+                  </h3>
+                  <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
+                    You are currently signed in as{' '}
+                    <span className="font-medium text-[#172033]">
+                      {user?.firstName} {user?.lastName}
+                    </span>
+                    {user?.role ? ` (${user.role === 'lead' ? 'Team Lead' : user.role})` : ''}.
+                    {user?.isDemoEvaluator || user?.role === 'visitor'
+                      ? ' Logging out will return you to the 4-role Live Demo selector.'
+                      : ' You will need to sign in again to access your workspace.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 px-5 py-3 bg-[#F5F7FA] border-t border-[#E2E8F0]">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowLogoutConfirm(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={confirmLogout}
+                className="bg-[#DC2626] hover:bg-[#B91C1C] text-white border-transparent gap-1.5"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Yes, Log Out
+              </Button>
+            </div>
           </div>
         </div>
       )}
