@@ -42,6 +42,7 @@ const FEMALE_FIRST_NAMES = new Set([
   'mahitha',
   'neha',
   'shradda',
+  'shraddha',
   'khushi',
   'varshitha',
   'amulya',

@@ -23,9 +23,9 @@ interface AllocationScenario {
 }
 
 const TEAM_MEMBERS = [
-  { name: 'Bhavya Reddy', role: 'Backend Architect', branch: 'BLR', baseUtil: [72, 76, 68, 70, 62, 66], baseTotal: 69, onLeaveDay: null },
-  { name: 'Mohith Varma', role: 'Platform Lead', branch: 'BLR', baseUtil: [92, 95, 88, 90, 84, 86], baseTotal: 89, onLeaveDay: null },
-  { name: 'Mahitha Nair', role: 'Frontend Systems', branch: 'PUN', baseUtil: [58, 62, 64, 52, 60, 56], baseTotal: 59, onLeaveDay: null },
+  { name: 'Monalisa Deshmukh', role: 'Backend Architect', branch: 'BLR', baseUtil: [72, 76, 68, 70, 62, 66], baseTotal: 69, onLeaveDay: null },
+  { name: 'Khushi Menon', role: 'Platform Lead', branch: 'BLR', baseUtil: [92, 95, 88, 90, 84, 86], baseTotal: 89, onLeaveDay: null },
+  { name: 'Shraddha Kulkarni', role: 'Frontend Systems', branch: 'BLR', baseUtil: [58, 62, 64, 52, 60, 56], baseTotal: 59, onLeaveDay: null },
   { name: 'Srinivas Rao', role: 'Cloud Reliability', branch: 'BLR', baseUtil: [66, 60, 0, 68, 64, 62], baseTotal: 64, onLeaveDay: 2 }, // Wed approved leave
 ];
 
@@ -40,7 +40,7 @@ const SCENARIOS: AllocationScenario[] = [
     score: 94,
     factorBreakdown: { skill: 96, capacity: 92, availability: 100, priority: 88 },
     deltas: [0, 0, 18, 0],
-    reason: 'Mahitha holds 41% weekly capacity headroom; Mohith is near threshold (90%).',
+    reason: 'Shraddha holds 41% weekly capacity headroom; Khushi is near threshold (90%).',
   },
   {
     id: 'ledger',
@@ -52,7 +52,7 @@ const SCENARIOS: AllocationScenario[] = [
     score: 91,
     factorBreakdown: { skill: 95, capacity: 86, availability: 100, priority: 85 },
     deltas: [14, 0, 0, 0],
-    reason: 'Bhavya matches core schema proficiency with zero leave conflicts this sprint.',
+    reason: 'Monalisa matches core schema proficiency with zero leave conflicts this sprint.',
   },
   {
     id: 'failover',

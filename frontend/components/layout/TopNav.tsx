@@ -421,9 +421,9 @@ export const TopNav: React.FC<TopNavProps> = ({
                 </div>
                 {([
                   { role: 'admin', label: 'Admin — Pranitha Saripudi (Full Features)' },
-                  { role: 'manager', label: 'Manager — Bhavya Reddy (Bangalore)' },
-                  { role: 'lead', label: 'Team Lead — Mohith Varma (Bangalore)' },
-                  { role: 'employee', label: 'Employee — Mahitha Nair (Bangalore)' },
+                  { role: 'manager', label: 'Manager — Monalisa Deshmukh (Bangalore)' },
+                  { role: 'lead', label: 'Team Lead — Khushi Menon (Bangalore)' },
+                  { role: 'employee', label: 'Employee — Shraddha Kulkarni (Bangalore)' },
                 ] as { role: UserRole; label: string }[]).map((r) => (
                   <button
                     key={r.role}
@@ -507,11 +507,11 @@ export const TopNav: React.FC<TopNavProps> = ({
                       {r === 'admin'
                         ? 'Admin (Pranitha • Full Features)'
                         : r === 'manager'
-                        ? 'Manager (Bhavya Reddy)'
+                        ? 'Manager (Monalisa Deshmukh)'
                         : r === 'lead'
-                        ? 'Team Lead (Mohith Varma)'
+                        ? 'Team Lead (Khushi Menon)'
                         : r === 'employee'
-                        ? 'Employee (Mahitha Nair)'
+                        ? 'Employee (Shraddha Kulkarni)'
                         : 'Visitor Evaluation Hub'}
                     </span>
                     {user?.role === r && <CheckCircle className="h-3.5 w-3.5 text-white" />}

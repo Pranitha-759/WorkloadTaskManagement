@@ -68,7 +68,7 @@ const ROLE_SNAPSHOTS: RoleSnapshot[] = [
   {
     id: 'manager',
     label: 'Manager',
-    userName: 'Bhavya Reddy',
+    userName: 'Monalisa Deshmukh',
     userRole: 'Engineering Director',
     subtitle: 'Full Stack, AI, Design, and Exam Ops delivery capacity',
     kpis: {
@@ -87,7 +87,7 @@ const ROLE_SNAPSHOTS: RoleSnapshot[] = [
   {
     id: 'lead',
     label: 'Team Lead',
-    userName: 'Mohith Varma',
+    userName: 'Khushi Menon',
     userRole: 'Lead Architect',
     subtitle: 'Sprint stage progress and 4-factor skill assignment queue',
     kpis: {
@@ -106,7 +106,7 @@ const ROLE_SNAPSHOTS: RoleSnapshot[] = [
   {
     id: 'employee',
     label: 'Employee',
-    userName: 'Mahitha Nair',
+    userName: 'Shraddha Kulkarni',
     userRole: 'Full Stack Developer',
     subtitle: 'Assigned tasks, timesheet ledger, and leave balance',
     kpis: {
@@ -126,7 +126,7 @@ const ROLE_SNAPSHOTS: RoleSnapshot[] = [
 
 const CAPACITY_ROWS = [
   {
-    name: 'Mahitha Nair',
+    name: 'Shraddha Kulkarni',
     role: 'Full Stack Dev',
     days: [
       { day: 'Mon', pct: 71, avail: '8.5h', plan: '6.0h', note: 'Normal sprint work' },
@@ -138,7 +138,7 @@ const CAPACITY_ROWS = [
     ],
   },
   {
-    name: 'Mohith Varma',
+    name: 'Khushi Menon',
     role: 'Lead Architect',
     days: [
       { day: 'Mon', pct: 94, avail: '8.5h', plan: '8.0h', note: 'Near capacity — architecture review' },
@@ -164,10 +164,10 @@ const CAPACITY_ROWS = [
 ];
 
 const INITIAL_STAGES = [
-  { id: 1, title: 'Requirements & Scope', owner: 'Mohith Varma', role: 'Lead Architect', done: true },
-  { id: 2, title: 'Core API & Schema', owner: 'Mahitha Nair', role: 'Full Stack Dev', done: true },
+  { id: 1, title: 'Requirements & Scope', owner: 'Khushi Menon', role: 'Lead Architect', done: true },
+  { id: 2, title: 'Core API & Schema', owner: 'Shraddha Kulkarni', role: 'Full Stack Dev', done: true },
   { id: 3, title: 'QA & Regression Verification', owner: 'Shravya Reddy', role: 'QA Engineer', done: false },
-  { id: 4, title: 'Director Sign-off', owner: 'Bhavya Reddy', role: 'Manager', done: false },
+  { id: 4, title: 'Director Sign-off', owner: 'Monalisa Deshmukh', role: 'Manager', done: false },
 ];
 
 type PreviewModule = 'overview' | 'capacity' | 'stages';
