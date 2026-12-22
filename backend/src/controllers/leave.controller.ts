@@ -94,25 +94,66 @@ export class LeaveController {
     }
   }
 
-  private static async ensureManagerCanReview(
+  private static async ensureReviewerAuthorization(
     req: AuthRequest,
     leaveId: string,
     res: Response
   ): Promise<boolean> {
-    if (req.user?.role !== 'manager') return true;
-    const targetLeave = await Leave.findById(leaveId).select('employeeId').lean();
+    const targetLeave: any = await Leave.findById(leaveId)
+      .populate('employeeId', '_id role managerId organizationId')
+      .lean();
     if (!targetLeave) {
       res.status(404).json({ success: false, message: 'Leave request not found' });
       return false;
     }
-    const scopedIds = await LeaveController.getScopedEmployeeIds(req.user);
-    if (scopedIds && !scopedIds.includes(targetLeave.employeeId.toString())) {
+
+    const empDoc = targetLeave.employeeId;
+    const empIdStr = empDoc?._id?.toString() || targetLeave.employeeId?.toString();
+
+    // Corporate compliance: nobody can self-approve or self-reject their own leave request
+    if (req.user?.role !== 'visitor' && empIdStr && String(req.user?._id) === empIdStr) {
       res.status(403).json({
         success: false,
-        message: 'Managers can only review leave requests for employees in their own team.',
+        message: 'Corporate Policy: You cannot approve or reject your own leave request.',
       });
       return false;
     }
+
+    if (req.user?.role === 'manager') {
+      const scopedIds = await LeaveController.getScopedEmployeeIds(req.user);
+      if (scopedIds && !scopedIds.includes(empIdStr)) {
+        res.status(403).json({
+          success: false,
+          message: 'Managers can only review leave requests for employees in their own team.',
+        });
+        return false;
+      }
+    }
+
+    if (req.user?.role === 'admin') {
+      // Corporate hierarchy: Reporting Managers approve Employee & Team Lead leaves;
+      // Admin reviews Managers' leaves (or un-managed staff when no active Manager exists).
+      if (['employee', 'lead'].includes(empDoc?.role)) {
+        const hasReportingManager =
+          Boolean(empDoc?.managerId) ||
+          Boolean(
+            await User.exists({
+              organizationId: targetLeave.organizationId || req.user.organizationId,
+              role: 'manager',
+              isActive: true,
+            })
+          );
+        if (hasReportingManager) {
+          res.status(403).json({
+            success: false,
+            message:
+              'Corporate Policy: Employee and Team Lead leave requests are approved by their Reporting Manager. Admin reviews Manager leave requests.',
+          });
+          return false;
+        }
+      }
+    }
+
     return true;
   }
 
@@ -122,7 +163,7 @@ export class LeaveController {
       const { comment } = req.body;
       const id = req.params.id as string;
 
-      if (!(await LeaveController.ensureManagerCanReview(req, id, res))) return;
+      if (!(await LeaveController.ensureReviewerAuthorization(req, id, res))) return;
 
       const leave = await LeaveService.reviewLeave(id, reviewerId!, 'approved', comment);
       memoryCache.flush();
@@ -138,7 +179,7 @@ export class LeaveController {
       const { comment } = req.body;
       const id = req.params.id as string;
 
-      if (!(await LeaveController.ensureManagerCanReview(req, id, res))) return;
+      if (!(await LeaveController.ensureReviewerAuthorization(req, id, res))) return;
 
       const leave = await LeaveService.reviewLeave(id, reviewerId!, 'rejected', comment);
       memoryCache.flush();

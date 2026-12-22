@@ -86,11 +86,20 @@ export class LeaveService {
       totalHours,
     });
 
-    // Notify employee's manager or org managers about pending Leave / WFH approval
+    // Corporate notification routing: Managers' requests notify Admins; Employees/Leads notify their Reporting Manager
     const typeLabel = data.leaveType === 'wfh' ? 'Work From Home (WFH)' : `${data.leaveType} leave`;
     const applicantName = user ? `${user.firstName} ${user.lastName}`.trim() : 'Team Member';
     const approverIds: string[] = [];
-    if (user?.managerId) {
+    if (user?.role === 'manager' || user?.role === 'admin') {
+      const admins = await User.find({
+        organizationId: user?.organizationId || data.organizationId,
+        role: 'admin',
+        isActive: true,
+      })
+        .select('_id')
+        .lean();
+      admins.forEach((a) => approverIds.push(a._id.toString()));
+    } else if (user?.managerId) {
       approverIds.push(user.managerId.toString());
     } else {
       const mgrs = await User.find({
@@ -204,7 +213,11 @@ export class LeaveService {
     }
 
     return Leave.find(query)
-      .populate('employeeId', 'firstName lastName email avatar title departmentId')
+      .populate({
+        path: 'employeeId',
+        select: 'firstName lastName email avatar title role managerId departmentId',
+        populate: { path: 'managerId', select: 'firstName lastName' },
+      })
       .populate('reviewedBy', 'firstName lastName email')
       .sort({ startDate: -1 })
       .lean() as any;

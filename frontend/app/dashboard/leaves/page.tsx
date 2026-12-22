@@ -46,6 +46,21 @@ export default function LeavesPage() {
   const isManagerOrAdmin =
     user?.role === 'admin' || user?.role === 'manager' || user?.role === 'visitor';
 
+  const canReviewLeave = (leave: LeaveRequest) => {
+    const emp = leave.employeeId;
+    const empId = emp?._id || emp;
+    // Corporate rule: prevent self-approval of one's own leave request
+    if (user?.role !== 'visitor' && empId && user?._id === empId) {
+      return false;
+    }
+    if (user?.role === 'visitor' || user?.role === 'manager') return true;
+    if (user?.role === 'admin') {
+      // Reporting Managers review employee & team lead leaves; Admin approves Managers' leaves
+      return !['employee', 'lead'].includes(emp?.role || '');
+    }
+    return false;
+  };
+
   const fetchData = async () => {
     try {
       setIsLoading(true);
@@ -183,7 +198,7 @@ export default function LeavesPage() {
             Leaves, Work From Home &amp; Holidays
           </h1>
           <p className="text-[13px] text-[#64748B] mt-0.5">
-            Approved leaves and holidays deduct from capacity; approved Work From Home preserves full working availability
+            Reporting Managers approve team leave &amp; WFH requests (Managers report to Admin; WFH preserves 100% capacity)
           </p>
         </div>
         <Button
@@ -327,8 +342,8 @@ export default function LeavesPage() {
                       </td>
                       <td className="px-4 py-3 text-right">
                         {leave.status === 'pending' ? (
-                          <div className="flex items-center justify-end gap-1.5">
-                            {isManagerOrAdmin && (
+                          <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                            {canReviewLeave(leave) ? (
                               <>
                                 <button
                                   type="button"
@@ -356,7 +371,18 @@ export default function LeavesPage() {
                                   <X className="h-4 w-4" />
                                 </button>
                               </>
-                            )}
+                            ) : user?.role === 'admin' &&
+                              ['employee', 'lead'].includes(leave.employeeId?.role) ? (
+                              <span
+                                className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-blue-50 text-[#2563EB] border border-blue-200 whitespace-nowrap"
+                                title="Corporate policy: Employee & Team Lead leaves are reviewed by their Reporting Manager"
+                              >
+                                Mgr:{' '}
+                                {leave.employeeId?.managerId?.firstName
+                                  ? `${leave.employeeId.managerId.firstName} ${leave.employeeId.managerId.lastName || ''}`.trim()
+                                  : 'Reporting Manager'}
+                              </span>
+                            ) : null}
                             {(leave.employeeId?._id === user?._id || user?.role === 'visitor') && (
                               <button
                                 type="button"
