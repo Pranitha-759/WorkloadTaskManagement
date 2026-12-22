@@ -4,6 +4,32 @@ import { User } from '../models/User.js';
 import { Project } from '../models/Project.js';
 dotenv.config();
 
+const DEFAULT_PUBLIC_APP_URL = 'https://workload-task-management.vercel.app';
+
+export function resolvePublicAppUrl(preferredOrigin?: string): string {
+  const candidates = [
+    preferredOrigin,
+    process.env.FRONTEND_URL,
+    process.env.APP_URL,
+    process.env.CORS_ORIGIN,
+  ];
+  for (const raw of candidates) {
+    if (!raw) continue;
+    const parts = String(raw)
+      .split(',')
+      .map((s) => s.trim().replace(/\/+$/, ''))
+      .filter(Boolean);
+    const nonLocal = parts.find(
+      (u) =>
+        u.startsWith('http') &&
+        !u.includes('localhost') &&
+        !u.includes('127.0.0.1')
+    );
+    if (nonLocal) return nonLocal;
+  }
+  return DEFAULT_PUBLIC_APP_URL;
+}
+
 export interface TaskAssignmentEmailData {
   to: string;
   recipientName: string;
@@ -127,7 +153,7 @@ export class EmailService {
 
     const formattedDueDate = formatDeadline(data.dueDate);
     const formattedStartDate = formatDeadline(data.startDate);
-    const taskLink = data.taskUrl || 'http://localhost:3000/dashboard/tasks';
+    const taskLink = data.taskUrl || `${resolvePublicAppUrl()}/dashboard/tasks`;
     const priorityColor =
       data.priority === 'critical'
         ? '#ef4444'
@@ -308,7 +334,12 @@ Sender: ${sender}
   /**
    * Helper to look up assignee, assigner and project, then dispatch task assignment email
    */
-  static async notifyTaskAssignment(task: any, assigneeId: string, assignerId?: string): Promise<void> {
+  static async notifyTaskAssignment(
+    task: any,
+    assigneeId: string,
+    assignerId?: string,
+    requestOrigin?: string
+  ): Promise<void> {
     try {
       const [assignee, assigner, project] = await Promise.all([
         User.findById(assigneeId).select('firstName lastName email').lean(),
@@ -322,6 +353,10 @@ Sender: ${sender}
         ? `${assigner.firstName} ${assigner.lastName} (${assigner.role === 'admin' ? 'Administrator' : 'Manager'})`
         : 'Pranitha Saripudi (Administrator)';
       const assignerEmail = assigner?.email || 'pranithasaripudi@gmail.com';
+      const appUrl = resolvePublicAppUrl(requestOrigin);
+      const targetTaskUrl = task?._id
+        ? `${appUrl}/dashboard/tasks/${task._id}`
+        : `${appUrl}/dashboard/tasks`;
 
       await this.sendTaskAssignmentEmail({
         to: assignee.email,
@@ -336,7 +371,7 @@ Sender: ${sender}
         estimatedHours: task.estimatedHours || 8,
         startDate: task.startDate,
         dueDate: task.dueDate,
-        taskUrl: 'http://localhost:3000/dashboard/tasks',
+        taskUrl: targetTaskUrl,
       });
     } catch (err: any) {
       console.error('[EmailService.notifyTaskAssignment] Error sending email notification:', err.message);
@@ -630,7 +665,7 @@ Sender: ${sender}
     const sender = process.env.SMTP_FROM || `WorkSphere Portal <${adminFallback}>`;
     const isDemoDomain = data.to.toLowerCase().endsWith('@worksphere.io');
     const deliveryTarget = isDemoDomain ? adminFallback : data.to;
-    const portalUrl = data.loginUrl || `${process.env.CORS_ORIGIN || 'http://localhost:3000'}/login`;
+    const portalUrl = data.loginUrl || `${resolvePublicAppUrl()}/login`;
 
     const escapeHtml = (str: string) =>
       String(str || '')

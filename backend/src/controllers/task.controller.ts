@@ -9,7 +9,7 @@ import { Timesheet } from '../models/Timesheet.js';
 import { Notification } from '../models/Notification.js';
 import { DoubtSession } from '../models/DoubtSession.js';
 import { NotificationService } from '../services/notification.service.js';
-import { EmailService } from '../services/email.service.js';
+import { EmailService, resolvePublicAppUrl } from '../services/email.service.js';
 import { TaskAssignmentHistory } from '../models/TaskAssignmentHistory.js';
 import { memoryCache } from '../utils/cache.js';
 import { getLeadTeamScope, resolveRoleTaskScope } from '../utils/leadScope.js';
@@ -112,7 +112,7 @@ export class TaskController {
       attachmentName ? ` with "${attachmentName}"` : ''
     } on "${task.title}". Accept & mark Done to unlock the next stage.${cleanNote ? ` Note: ${cleanNote.slice(0, 90)}` : ''}`;
 
-    const baseAppUrl = (requestOrigin || process.env.CORS_ORIGIN || 'http://localhost:3000').replace(/\/$/, '');
+    const baseAppUrl = resolvePublicAppUrl(requestOrigin);
     const taskUrl = `${baseAppUrl}/dashboard/tasks/${task._id}`;
 
     const validRecipientIds = Array.from(recipientIds).filter((uid) =>
@@ -698,7 +698,12 @@ export class TaskController {
           entityType: 'task',
         });
 
-        EmailService.notifyTaskAssignment(task, aId, creatorId?.toString()).catch(console.error);
+        EmailService.notifyTaskAssignment(
+          task,
+          aId,
+          creatorId?.toString(),
+          typeof req.headers.origin === 'string' ? req.headers.origin : undefined
+        ).catch(console.error);
       }
 
       for (const st of task.stages || []) {
@@ -800,7 +805,12 @@ export class TaskController {
             entityType: 'task',
           });
 
-          EmailService.notifyTaskAssignment(task, updates.assignee.toString(), userId?.toString()).catch(console.error);
+          EmailService.notifyTaskAssignment(
+            task,
+            updates.assignee.toString(),
+            userId?.toString(),
+            typeof req.headers.origin === 'string' ? req.headers.origin : undefined
+          ).catch(console.error);
         }
       }
 

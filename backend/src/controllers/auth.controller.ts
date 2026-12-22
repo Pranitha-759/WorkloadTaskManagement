@@ -5,7 +5,7 @@ import { User, IUser } from '../models/User.js';
 import { ENV } from '../config/env.js';
 import { AuthRequest } from '../middleware/auth.middleware.js';
 import { NotificationService } from '../services/notification.service.js';
-import { EmailService } from '../services/email.service.js';
+import { EmailService, resolvePublicAppUrl } from '../services/email.service.js';
 import { Organization } from '../models/Organization.js';
 import { Centre } from '../models/Centre.js';
 import { Department } from '../models/Department.js';
@@ -1133,11 +1133,10 @@ export class AuthController {
       user.passwordResetExpiresAt = new Date(Date.now() + expiresMinutes * 60 * 1000);
       await user.save();
 
-      const requestOrigin =
-        typeof req.headers.origin === 'string' && req.headers.origin.startsWith('http')
-          ? req.headers.origin
-          : ENV.CORS_ORIGIN;
-      const resetUrl = `${requestOrigin.replace(/\/$/, '')}/reset-password?token=${encodeURIComponent(rawToken)}`;
+      const baseAppUrl = resolvePublicAppUrl(
+        typeof req.headers.origin === 'string' ? req.headers.origin : undefined
+      );
+      const resetUrl = `${baseAppUrl}/reset-password?token=${encodeURIComponent(rawToken)}`;
 
       const emailResult = await EmailService.sendPasswordResetEmail({
         to: user.email,

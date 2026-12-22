@@ -43,6 +43,7 @@ export class AssignmentController {
         recommendationScore,
         recommendationExplanation,
         reason,
+        requestOrigin: typeof req.headers.origin === 'string' ? req.headers.origin : undefined,
       });
 
       res.status(200).json({ success: true, message: 'Assignment confirmed successfully', data: task });

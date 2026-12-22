@@ -655,6 +655,7 @@ export class SmartAssignService {
     recommendationScore?: number;
     recommendationExplanation?: string;
     reason?: string;
+    requestOrigin?: string;
   }): Promise<ITask> {
     const [task, assigner] = await Promise.all([
       Task.findById(options.taskId),
@@ -712,7 +713,12 @@ export class SmartAssignService {
       entityType: 'task',
     });
 
-    EmailService.notifyTaskAssignment(task, options.assigneeId, options.assignedById).catch(console.error);
+    EmailService.notifyTaskAssignment(
+      task,
+      options.assigneeId,
+      options.assignedById,
+      options.requestOrigin
+    ).catch(console.error);
     memoryCache.flush();
 
     return task;
