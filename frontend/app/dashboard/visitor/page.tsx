@@ -219,7 +219,7 @@ export default function VisitorDashboardPage() {
             </h1>
             <Badge variant="outline" className="bg-blue-50 text-blue-800 border-blue-200 gap-1">
               <ShieldCheck className="h-3 w-3" />
-              4-Role Live Evaluator Access
+              4-Role Live Visitor Access
             </Badge>
           </div>
           <p className="text-xs text-slate-500 mt-1">

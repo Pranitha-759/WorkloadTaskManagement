@@ -499,7 +499,7 @@ export default function LoginPage() {
               : otpChallenge
               ? `Enter the 6-digit security code sent to ${otpChallenge.maskedEmail}.`
               : authTab === 'visitor'
-              ? 'Enter your email for one-time OTP verification and restricted evaluator access.'
+              ? 'Open the live demo workspace with no login required, or verify your email via OTP for visitor access.'
               : 'Sign in with your WorkSphere email and password.'}
           </p>
         </div>
@@ -660,7 +660,7 @@ export default function LoginPage() {
                     <Info className="h-4 w-4 text-[#2563EB] shrink-0 mt-0.5" />
                     <div>
                       <p className="font-semibold">
-                        Evaluator Access (No Login or OTP Required)
+                        Visitor Access (No Login or OTP Required)
                       </p>
                       <p className="text-[11px] text-[#1E40AF] mt-0.5 leading-relaxed">
                         Click below to open the live demo workspace and explore all portal roles without signing in.
