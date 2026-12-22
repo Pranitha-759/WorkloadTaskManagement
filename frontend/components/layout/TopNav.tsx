@@ -445,7 +445,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                 {[
                   { label: 'Visitor Portal Overview', href: '/dashboard/visitor' },
                   { label: 'Admin Operations View', href: '/dashboard/admin' },
-                  { label: 'Task Board & Kanban', href: '/dashboard/tasks' },
+                  { label: 'Task Board', href: '/dashboard/tasks' },
                   { label: 'Team Chat & Messages', href: '/dashboard/chat' },
                   { label: 'Workload & Capacity Heatmap', href: '/dashboard/workload' },
                   { label: 'Smart Task Assignment', href: '/dashboard/smart-assign' },

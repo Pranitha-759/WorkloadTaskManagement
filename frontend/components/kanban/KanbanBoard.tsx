@@ -6,7 +6,6 @@ import {
   Clock,
   Sliders,
   List,
-  Columns,
   LayoutGrid,
   Users,
   ChevronDown,
@@ -36,7 +35,7 @@ const COLUMNS: { id: TaskStatus; label: string; dotColor: string; barColor: stri
   { id: 'completed', label: 'Completed', dotColor: 'bg-emerald-600', barColor: 'bg-emerald-500' },
 ];
 
-type ViewMode = 'grid' | 'swimlanes' | 'kanban' | 'list';
+type ViewMode = 'grid' | 'swimlanes' | 'list';
 
 function computeProgress(task: Task): number {
   if (task.stageSummary && task.stageSummary.totalStages > 0) {
@@ -188,9 +187,9 @@ export const KanbanBoard: React.FC = () => {
 
   // Stage-filtered tasks for Grid / Swimlanes / List
   const filteredTasks = useMemo(() => {
-    if (activeStage === 'all' || viewMode === 'kanban') return baseFilteredTasks;
+    if (activeStage === 'all') return baseFilteredTasks;
     return baseFilteredTasks.filter((t) => t.status === activeStage);
-  }, [baseFilteredTasks, activeStage, viewMode]);
+  }, [baseFilteredTasks, activeStage]);
 
   // Grouped Swimlanes by Assignee
   const swimlanes = useMemo(() => {
@@ -516,15 +515,6 @@ export const KanbanBoard: React.FC = () => {
             By Member
           </button>
           <button
-            onClick={() => setViewMode('kanban')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
-              viewMode === 'kanban' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Columns className="h-3.5 w-3.5" />
-            Board
-          </button>
-          <button
             onClick={() => setViewMode('list')}
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
               viewMode === 'list' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
@@ -536,9 +526,8 @@ export const KanbanBoard: React.FC = () => {
         </div>
       </div>
 
-      {/* Horizontal Stage Filter Pills (for Grid, Swimlanes, Table) */}
-      {viewMode !== 'kanban' && (
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+      {/* Horizontal Stage Filter Pills */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
           <button
             onClick={() => setActiveStage('all')}
             className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors shrink-0 cursor-pointer ${
@@ -583,7 +572,6 @@ export const KanbanBoard: React.FC = () => {
             );
           })}
         </div>
-      )}
 
       {/* VIEW 1: Clean Responsive 3-Column Card Grid (Replaces repetitive tall line-by-line wall) */}
       {viewMode === 'grid' && (
@@ -653,41 +641,7 @@ export const KanbanBoard: React.FC = () => {
         </div>
       )}
 
-      {/* VIEW 3: Classic 5-Column Board (Refined & Broken-Avatar-Free) */}
-      {viewMode === 'kanban' && (
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3.5 overflow-x-auto pb-4">
-          {COLUMNS.map((col) => {
-            const colTasks = baseFilteredTasks.filter((t) => t.status === col.id);
-
-            return (
-              <div
-                key={col.id}
-                className="flex flex-col rounded-lg bg-slate-50 border border-slate-200 min-w-[250px] h-[680px]"
-              >
-                <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-200 bg-white rounded-t-lg">
-                  <div className="flex items-center gap-2">
-                    <span className={`h-2 w-2 rounded-full ${col.dotColor}`} />
-                    <span className="font-semibold text-xs text-slate-800">{col.label}</span>
-                  </div>
-                  <span className="px-1.5 py-0.5 rounded bg-slate-100 text-[11px] font-medium text-slate-600 tabular-nums">
-                    {colTasks.length}
-                  </span>
-                </div>
-
-                <div className="flex-1 p-2 space-y-2.5 overflow-y-auto">
-                  {colTasks.length === 0 ? (
-                    <div className="p-6 text-center text-xs text-slate-400">No tasks</div>
-                  ) : (
-                    colTasks.map((task, idx) => renderTaskCard(task, idx, true))
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* VIEW 4: Compact Tabular List View */}
+      {/* VIEW 3: Compact Tabular List View */}
       {viewMode === 'list' && (
         <Card className="border-slate-200 overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs min-w-[780px]">

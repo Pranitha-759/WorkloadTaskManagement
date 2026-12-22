@@ -9,7 +9,7 @@ export default function TasksPage() {
       <div>
         <h1 className="text-[22px] sm:text-2xl font-semibold tracking-tight text-[#172033]">Task Board</h1>
         <p className="text-[13px] text-[#64748B] mt-0.5">
-          Track task stages, team member workload, kanban lanes, and execution lists
+          Track task stages, team member workload, and execution lists
         </p>
       </div>
 
