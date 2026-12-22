@@ -51,8 +51,8 @@ export default function LiveDemoPortalSelectorPage() {
                 Connected Same-Team Workflow (Bangalore Technology Centre)
               </p>
               <p className="text-[#64748B] leading-relaxed">
-                <strong>Monalisa Deshmukh (Manager)</strong>, <strong>Khushi Menon (Team Lead)</strong>, and{' '}
-                <strong>Shraddha Kulkarni (Employee)</strong> are on the same Bangalore team — assign a task, submit work as Employee, review as Team Lead, and approve as Manager.
+                <strong>Monalisa Mahanta (Manager)</strong>, <strong>Khushi Bhadana (Team Lead)</strong>, and{' '}
+                <strong>Shraddha Bhardwaj (Employee)</strong> are on the same Bangalore team — assign a task, submit work as Employee, review as Team Lead, and approve as Manager.
               </p>
             </div>
           </div>

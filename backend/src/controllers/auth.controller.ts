@@ -20,12 +20,15 @@ const DEFAULT_TITLES: Record<string, string> = {
 };
 
 const LEGACY_EMAIL_ALIASES: Record<string, string> = {
-  'manager@worksphere.io': 'monalisa.deshmukh@worksphere.io',
-  'lead@worksphere.io': 'khushi.menon@worksphere.io',
-  'employee@worksphere.io': 'shraddha.kulkarni@worksphere.io',
-  'bhavya.reddy@worksphere.io': 'monalisa.deshmukh@worksphere.io',
-  'mohith.varma@worksphere.io': 'khushi.menon@worksphere.io',
-  'mahitha.nair@worksphere.io': 'shraddha.kulkarni@worksphere.io',
+  'manager@worksphere.io': 'monalisa.mahanta@worksphere.io',
+  'lead@worksphere.io': 'khushi.bhadana@worksphere.io',
+  'employee@worksphere.io': 'shraddha.bhardwaj@worksphere.io',
+  'monalisa.deshmukh@worksphere.io': 'monalisa.mahanta@worksphere.io',
+  'khushi.menon@worksphere.io': 'khushi.bhadana@worksphere.io',
+  'shraddha.kulkarni@worksphere.io': 'shraddha.bhardwaj@worksphere.io',
+  'bhavya.reddy@worksphere.io': 'monalisa.mahanta@worksphere.io',
+  'mohith.varma@worksphere.io': 'khushi.bhadana@worksphere.io',
+  'mahitha.nair@worksphere.io': 'shraddha.bhardwaj@worksphere.io',
   'priya.sharma@worksphere.io': 'khushibhadana404@gmail.com',
   'david.miller@worksphere.io': 'nitish.naidu@worksphere.io',
   'rahul.kapoor@worksphere.io': 'nithin.chowdary@worksphere.io',
@@ -647,9 +650,9 @@ export class AuthController {
       // so reviewers can evaluate full assignment -> submission -> approval workflows end-to-end
       const preferredEmails: Record<string, string[]> = {
         admin: ['pranithasaripudi@gmail.com', 'admin@worksphere.io'],
-        manager: ['monalisa.deshmukh@worksphere.io', 'bhavya.reddy@worksphere.io', 'manager@worksphere.io'],
-        lead: ['khushi.menon@worksphere.io', 'mohith.varma@worksphere.io', 'lead@worksphere.io'],
-        employee: ['shraddha.kulkarni@worksphere.io', 'mahitha.nair@worksphere.io', 'employee@worksphere.io'],
+        manager: ['monalisa.mahanta@worksphere.io', 'monalisa.deshmukh@worksphere.io', 'bhavya.reddy@worksphere.io', 'manager@worksphere.io'],
+        lead: ['khushi.bhadana@worksphere.io', 'khushi.menon@worksphere.io', 'mohith.varma@worksphere.io', 'lead@worksphere.io'],
+        employee: ['shraddha.bhardwaj@worksphere.io', 'shraddha.kulkarni@worksphere.io', 'mahitha.nair@worksphere.io', 'employee@worksphere.io'],
       };
 
       let targetUser: any = null;
@@ -839,8 +842,8 @@ export class AuthController {
         },
         {
           role: 'manager',
-          name: 'Monalisa Deshmukh',
-          email: 'monalisa.deshmukh@worksphere.io',
+          name: 'Monalisa Mahanta',
+          email: 'monalisa.mahanta@worksphere.io',
           password: 'Manager@123',
           title: 'Engineering Director',
           department: 'Core Engineering',
@@ -848,8 +851,8 @@ export class AuthController {
         },
         {
           role: 'lead',
-          name: 'Khushi Menon',
-          email: 'khushi.menon@worksphere.io',
+          name: 'Khushi Bhadana',
+          email: 'khushi.bhadana@worksphere.io',
           password: 'Lead@123',
           title: 'Lead Software Architect',
           department: 'Core Engineering',
@@ -867,8 +870,8 @@ export class AuthController {
         },
         {
           role: 'employee',
-          name: 'Shraddha Kulkarni',
-          email: 'shraddha.kulkarni@worksphere.io',
+          name: 'Shraddha Bhardwaj',
+          email: 'shraddha.bhardwaj@worksphere.io',
           password: 'Employee@123',
           title: 'Full Stack Developer',
           department: 'Core Engineering',

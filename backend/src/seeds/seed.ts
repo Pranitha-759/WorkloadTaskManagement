@@ -343,10 +343,10 @@ export const seedDatabase = async () => {
     });
 
     const demoManager = await User.create({
-      email: 'monalisa.deshmukh@worksphere.io',
+      email: 'monalisa.mahanta@worksphere.io',
       password: 'Manager@123',
       firstName: 'Monalisa',
-      lastName: 'Deshmukh',
+      lastName: 'Mahanta',
       role: 'manager',
       title: 'Engineering Director',
       organizationId: org._id,
@@ -356,10 +356,10 @@ export const seedDatabase = async () => {
     });
 
     const demoLead = await User.create({
-      email: 'khushi.menon@worksphere.io',
+      email: 'khushi.bhadana@worksphere.io',
       password: 'Lead@123',
       firstName: 'Khushi',
-      lastName: 'Menon',
+      lastName: 'Bhadana',
       role: 'lead',
       title: 'Lead Software Architect',
       organizationId: org._id,
@@ -369,10 +369,10 @@ export const seedDatabase = async () => {
     });
 
     const demoEmployee = await User.create({
-      email: 'shraddha.kulkarni@worksphere.io',
+      email: 'shraddha.bhardwaj@worksphere.io',
       password: 'Employee@123',
       firstName: 'Shraddha',
-      lastName: 'Kulkarni',
+      lastName: 'Bhardwaj',
       role: 'employee',
       title: 'Senior Full-Stack Engineer',
       organizationId: org._id,

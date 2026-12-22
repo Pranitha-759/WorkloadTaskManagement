@@ -21,8 +21,8 @@ export const SAMPLE_EMPLOYEES: SampleEmployee[] = [
     password: 'Pranitha9',
   },
   {
-    name: 'Shraddha Kulkarni',
-    email: 'shraddha.kulkarni@worksphere.io',
+    name: 'Shraddha Bhardwaj',
+    email: 'shraddha.bhardwaj@worksphere.io',
     title: 'Full Stack Developer',
     department: 'Core Engineering',
     branch: 'Bangalore',
@@ -86,9 +86,9 @@ interface AuthState {
 // Demo account emails for one-click role switching
 const DEMO_EMAILS: Partial<Record<UserRole, string>> = {
   admin: 'pranithasaripudi@gmail.com',
-  manager: 'monalisa.deshmukh@worksphere.io',
-  lead: 'khushi.menon@worksphere.io',
-  employee: 'shraddha.kulkarni@worksphere.io',
+  manager: 'monalisa.mahanta@worksphere.io',
+  lead: 'khushi.bhadana@worksphere.io',
+  employee: 'shraddha.bhardwaj@worksphere.io',
 };
 
 const DEMO_PASSWORDS: Partial<Record<UserRole, string>> = {
@@ -237,12 +237,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           pass = 'Pranitha9';
         } else if (
           email.startsWith('manager') ||
+          email === 'monalisa.mahanta@worksphere.io' ||
           email === 'monalisa.deshmukh@worksphere.io' ||
           email === 'bhavya.reddy@worksphere.io'
         ) {
           pass = 'Manager@123';
         } else if (
           email.startsWith('lead') ||
+          email === 'khushi.bhadana@worksphere.io' ||
           email === 'khushi.menon@worksphere.io' ||
           email === 'mohith.varma@worksphere.io'
         ) {

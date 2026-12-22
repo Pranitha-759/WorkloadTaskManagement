@@ -39,7 +39,7 @@ export const EVALUATOR_ROLE_CARDS: EvaluatorRoleCardSpec[] = [
   {
     role: 'manager',
     label: 'Manager Portal',
-    persona: 'Monalisa Deshmukh • Bangalore Team Manager',
+    persona: 'Monalisa Mahanta • Bangalore Team Manager',
     teamTag: 'Same Team • Approval Authority',
     highlights: 'Smart Assign, Approve Final Stage, Approve Team Leaves & Timesheets, My Team vs All Tasks',
     accentClass: 'border-emerald-200 hover:border-emerald-400 bg-emerald-50/40',
@@ -49,7 +49,7 @@ export const EVALUATOR_ROLE_CARDS: EvaluatorRoleCardSpec[] = [
   {
     role: 'lead',
     label: 'Team Lead Portal',
-    persona: 'Khushi Menon • Bangalore Lead',
+    persona: 'Khushi Bhadana • Bangalore Lead',
     teamTag: 'Same Team • Execution Lead',
     highlights: '+ New Sprint Task, Accept Employee Stage Submissions, Blocker Tracking, Doubt Sessions & Chat',
     accentClass: 'border-teal-200 hover:border-teal-400 bg-teal-50/40',
@@ -59,7 +59,7 @@ export const EVALUATOR_ROLE_CARDS: EvaluatorRoleCardSpec[] = [
   {
     role: 'employee',
     label: 'Employee Portal',
-    persona: 'Shraddha Kulkarni • Bangalore Developer',
+    persona: 'Shraddha Bhardwaj • Bangalore Developer',
     teamTag: 'Same Team • Task Executor',
     highlights: 'View Assigned Tasks & Stages, Upload & Submit Work, Inline Excel Sheets, Timesheets & WFH/Leave',
     accentClass: 'border-amber-200 hover:border-amber-400 bg-amber-50/40',

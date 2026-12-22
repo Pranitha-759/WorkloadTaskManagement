@@ -251,7 +251,7 @@ export default function VisitorDashboardPage() {
               Launch Any of the 4 Portals Instantly (Full Features • No Login)
             </h2>
             <p className="text-xs text-[#64748B] mt-0.5">
-              Same-Team Workflow: <strong>Manager (Monalisa Deshmukh)</strong> assigns &rarr; <strong>Employee (Shraddha Kulkarni)</strong> uploads &amp; submits stage work &rarr; <strong>Team Lead (Khushi Menon)</strong> / <strong>Manager</strong> approves &rarr; <strong>Admin (Pranitha Saripudi)</strong> oversees all org telemetry &amp; profiles.
+              Same-Team Workflow: <strong>Manager (Monalisa Mahanta)</strong> assigns &rarr; <strong>Employee (Shraddha Bhardwaj)</strong> uploads &amp; submits stage work &rarr; <strong>Team Lead (Khushi Bhadana)</strong> / <strong>Manager</strong> approves &rarr; <strong>Admin (Pranitha Saripudi)</strong> oversees all org telemetry &amp; profiles.
             </p>
           </div>
         </div>
