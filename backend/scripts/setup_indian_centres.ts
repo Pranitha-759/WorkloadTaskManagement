@@ -17,6 +17,9 @@ async function setupCentres() {
   await mongoose.connect(uri);
 
   const db = mongoose.connection.db;
+  if (!db) {
+    throw new Error('MongoDB connection db handle unavailable');
+  }
   const org = await db.collection('organizations').findOne({});
   if (!org) {
     throw new Error('Organization not found in database');
