@@ -155,7 +155,9 @@ export class CapacityService {
         assignee: user._id,
         status: { $in: ['todo', 'in_progress', 'under_review', 'blocked'] },
         startDate: { $lte: end },
-      }).lean(),
+      })
+        .select('-attachments.url -stages.submittedAttachment.url -stages.comments.imageUrl -activityHistory')
+        .lean(),
     ]);
 
     const standardDailyHours =

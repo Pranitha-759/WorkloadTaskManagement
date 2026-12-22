@@ -101,7 +101,7 @@ export default function DoubtSessionsPage() {
   const [actionMsg, setActionMsg] = useState<string | null>(null);
   const [updatingSessionId, setUpdatingSessionId] = useState<string | null>(null);
 
-  const loadAllData = async () => {
+  const loadMentors = async (forceFresh = false) => {
     setIsLoading(true);
     try {
       const q = new URLSearchParams();
@@ -110,28 +110,41 @@ export default function DoubtSessionsPage() {
       if (search.trim()) q.set('search', search.trim());
       if (availableOnly) q.set('availableOnly', 'true');
 
-      const [mRes, sRes, lRes, skRes, tRes]: any = await Promise.all([
-        api.get(`/doubt-sessions/mentors?${q.toString()}`),
-        api.get('/doubt-sessions'),
-        api.get('/doubt-sessions/leaderboard'),
-        api.get('/skills').catch(() => ({ success: false, data: [] })),
-        api.get('/tasks').catch(() => ({ success: false, data: [] })),
-      ]);
-
+      const opts = forceFresh ? { noCache: true } : { swr: true, ttlMs: 45000 };
+      const mRes: any = await api.get(`/doubt-sessions/mentors?${q.toString()}`, opts);
       if (mRes?.success && mRes.data) setMentors(mRes.data.mentors || []);
-      if (sRes?.success) setSessions(sRes.data || []);
-      if (lRes?.success) setLeaderboard(lRes.data || []);
-      if (skRes?.success) setSkills(skRes.data || []);
-      if (tRes?.success) setTasks(tRes.data || []);
     } catch (err) {
-      console.error('Failed to load doubt session workspace:', err);
+      console.error('Failed to load doubt mentors:', err);
     } finally {
       setIsLoading(false);
     }
   };
 
+  const loadWorkspaceMeta = async (forceFresh = false) => {
+    const opts = forceFresh ? { noCache: true } : { swr: true, ttlMs: 60000 };
+    const [sRes, lRes, skRes, tRes]: any = await Promise.all([
+      api.get('/doubt-sessions', opts).catch(() => ({ success: false, data: [] })),
+      api.get('/doubt-sessions/leaderboard', opts).catch(() => ({ success: false, data: [] })),
+      api.get('/skills', { swr: true, ttlMs: 120000 }).catch(() => ({ success: false, data: [] })),
+      api.get('/tasks', { swr: true, ttlMs: 60000 }).catch(() => ({ success: false, data: [] })),
+    ]);
+
+    if (sRes?.success) setSessions(sRes.data || []);
+    if (lRes?.success) setLeaderboard(lRes.data || []);
+    if (skRes?.success) setSkills(skRes.data || []);
+    if (tRes?.success) setTasks(tRes.data || []);
+  };
+
+  const loadAllData = async (forceFresh = false) => {
+    await Promise.all([loadMentors(forceFresh), loadWorkspaceMeta(forceFresh)]);
+  };
+
   useEffect(() => {
-    loadAllData();
+    loadWorkspaceMeta(false);
+  }, []);
+
+  useEffect(() => {
+    loadMentors(false);
   }, [selectedDate, skillFilter, availableOnly]);
 
   const displayedMentors = useMemo(() => {
@@ -211,7 +224,7 @@ export default function DoubtSessionsPage() {
         setBookingMentor(null);
         setActionMsg(`Doubt session booked with ${bookingMentor.fullName} at ${selectedSlot}.`);
         setActiveTab('sessions');
-        await loadAllData();
+        await loadAllData(true);
       } else {
         setBookingError(res?.message || 'Unable to book doubt session.');
       }
@@ -231,7 +244,7 @@ export default function DoubtSessionsPage() {
       const res: any = await api.patch(`/doubt-sessions/${sessionId}/status`, { status });
       if (res?.success) {
         setActionMsg(`Session marked ${status}.`);
-        await loadAllData();
+        await loadAllData(true);
       }
     } catch (err: any) {
       setActionMsg(err?.message || 'Failed to update session status.');
@@ -256,7 +269,7 @@ export default function DoubtSessionsPage() {
         setActionMsg(
           `Rating (${starRating}/5 ★) recorded! Mentor rating and recognition updated.`
         );
-        await loadAllData();
+        await loadAllData(true);
       } else {
         setRatingError(res?.message || 'Could not submit rating.');
       }

@@ -34,7 +34,7 @@ export class OrganizationController {
         .populate('headId', 'firstName lastName email')
         .lean();
       const payload = { success: true, data: centres };
-      memoryCache.set(cacheKey, payload, 60);
+      memoryCache.set(cacheKey, payload, 120);
       res.status(200).json(payload);
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });
@@ -123,7 +123,7 @@ export class OrganizationController {
       });
 
       const payload = { success: true, count: centresWithDetails.length, data: centresWithDetails };
-      memoryCache.set(cacheKey, payload, 25);
+      memoryCache.set(cacheKey, payload, 60);
       res.status(200).json(payload);
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });
@@ -160,7 +160,7 @@ export class OrganizationController {
         .lean();
 
       const payload = { success: true, data: departments };
-      memoryCache.set(cacheKey, payload, 60);
+      memoryCache.set(cacheKey, payload, 120);
       res.status(200).json(payload);
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });
@@ -198,7 +198,7 @@ export class OrganizationController {
         .lean();
 
       const payload = { success: true, data: teams };
-      memoryCache.set(cacheKey, payload, 60);
+      memoryCache.set(cacheKey, payload, 120);
       res.status(200).json(payload);
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });
@@ -322,7 +322,7 @@ export class OrganizationController {
       };
 
       const payload = { success: true, data: hierarchy };
-      memoryCache.set(cacheKey, payload, 25);
+      memoryCache.set(cacheKey, payload, 60);
       res.status(200).json(payload);
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });
@@ -492,7 +492,7 @@ export class OrganizationController {
         },
       };
 
-      memoryCache.set(cacheKey, responseData, 20);
+      memoryCache.set(cacheKey, responseData, 60);
       res.status(200).json(responseData);
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });

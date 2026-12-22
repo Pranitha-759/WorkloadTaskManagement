@@ -60,10 +60,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         window.dispatchEvent(new Event('worksphere:refresh'));
       }
     };
+    let lastFocusSync = Date.now();
     const handleTabFocus = () => {
       if (document.visibilityState === 'visible') {
-        clearClientCache();
-        window.dispatchEvent(new Event('worksphere:refresh'));
+        const now = Date.now();
+        if (now - lastFocusSync > 60000) {
+          lastFocusSync = now;
+          clearClientCache();
+          window.dispatchEvent(new Event('worksphere:refresh'));
+        }
       }
     };
 
@@ -93,7 +98,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           : undefined;
       orgSocket = io(socketUrl || '', {
         auth: { token },
-        transports: ['polling', 'websocket'],
+        transports: ['websocket', 'polling'],
       });
       const triggerGlobalRefresh = () => {
         clearClientCache();

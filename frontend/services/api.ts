@@ -189,7 +189,7 @@ export const api = {
       const reqPromise = request<T>(endpoint, { method: 'GET', ...options })
         .then((res) => {
           if (shouldCache) {
-            const ttl = options?.ttlMs || 30000; // 30 seconds default SWR window
+            const ttl = options?.ttlMs ?? 30000; // 30 seconds default SWR window
             clientCache.set(cacheKey, { data: res, expiry: Date.now() + ttl });
           }
           return res;

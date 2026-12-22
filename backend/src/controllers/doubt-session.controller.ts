@@ -2,12 +2,20 @@ import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth.middleware.js';
 import { DoubtSessionService } from '../services/doubt-session.service.js';
 import { User } from '../models/User.js';
+import { memoryCache } from '../utils/cache.js';
 
 export class DoubtSessionController {
   static async getAvailableMentors(req: AuthRequest, res: Response): Promise<void> {
     try {
       const orgId = req.user?.organizationId;
       const { date, skillId, search, availableOnly } = req.query;
+
+      const cacheKey = `doubt_mentors:${orgId}:${req.user?._id || ''}:${date || 'today'}:${skillId || ''}:${search || ''}:${availableOnly || ''}`;
+      const cached = memoryCache.get(cacheKey);
+      if (cached) {
+        res.status(200).json(cached);
+        return;
+      }
 
       const data = await DoubtSessionService.getAvailableMentors({
         organizationId: orgId!,
@@ -18,7 +26,9 @@ export class DoubtSessionController {
         availableOnly: availableOnly === 'true',
       });
 
-      res.status(200).json({ success: true, data });
+      const payload = { success: true, data };
+      memoryCache.set(cacheKey, payload, 45);
+      res.status(200).json(payload);
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });
     }
@@ -27,8 +37,16 @@ export class DoubtSessionController {
   static async getLeaderboard(req: AuthRequest, res: Response): Promise<void> {
     try {
       const orgId = req.user?.organizationId;
+      const cacheKey = `doubt_leaderboard:${orgId}`;
+      const cached = memoryCache.get(cacheKey);
+      if (cached) {
+        res.status(200).json(cached);
+        return;
+      }
       const leaderboard = await DoubtSessionService.getLeaderboard(orgId!);
-      res.status(200).json({ success: true, count: leaderboard.length, data: leaderboard });
+      const payload = { success: true, count: leaderboard.length, data: leaderboard };
+      memoryCache.set(cacheKey, payload, 60);
+      res.status(200).json(payload);
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });
     }
@@ -36,12 +54,24 @@ export class DoubtSessionController {
 
   static async listSessions(req: AuthRequest, res: Response): Promise<void> {
     try {
+      const orgId = req.user?.organizationId!;
+      const userId = req.user?._id?.toString()!;
+      const userRole = req.user?.role || 'employee';
+      const cacheKey = `doubt_sessions:${orgId}:${userRole}:${userId}`;
+      const cached = memoryCache.get(cacheKey);
+      if (cached) {
+        res.status(200).json(cached);
+        return;
+      }
+
       const sessions = await DoubtSessionService.listSessions({
-        organizationId: req.user?.organizationId!,
-        userId: req.user?._id?.toString()!,
-        userRole: req.user?.role || 'employee',
+        organizationId: orgId,
+        userId,
+        userRole,
       });
-      res.status(200).json({ success: true, count: sessions.length, data: sessions });
+      const payload = { success: true, count: sessions.length, data: sessions };
+      memoryCache.set(cacheKey, payload, 30);
+      res.status(200).json(payload);
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });
     }
@@ -120,6 +150,8 @@ export class DoubtSessionController {
         { $set: { isAvailableForDoubts: Boolean(req.body.isAvailableForDoubts) } },
         { new: true }
       ).lean();
+
+      memoryCache.flush();
 
       res.status(200).json({
         success: true,

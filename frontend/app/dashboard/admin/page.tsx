@@ -93,23 +93,31 @@ export default function AdminDashboardPage() {
   });
   const [isSubmittingProject, setIsSubmittingProject] = useState(false);
 
-  // Interactive KPI Drill-Down Modal (Employees | Centres | Departments | Teams | Projects)
-  const [kpiModalType, setKpiModalType] = useState<'employees' | 'centres' | 'departments' | 'teams' | 'projects' | null>(null);
+  // Interactive KPI Drill-Down Modal (Employees | Centres | Departments | Teams | Projects | Tasks)
+  const [kpiModalType, setKpiModalType] = useState<
+    'employees' | 'centres' | 'departments' | 'teams' | 'projects' | 'total_tasks' | 'active_tasks' | 'overdue_tasks' | null
+  >(null);
   const [kpiModalSearch, setKpiModalSearch] = useState('');
   const [kpiModalLoading, setKpiModalLoading] = useState(false);
   const [kpiModalItems, setKpiModalItems] = useState<any[]>([]);
 
   const fetchDashboard = (forceFresh = false) => {
-    const opts = forceFresh ? { noCache: true } : { swr: true };
-    Promise.all([
-      api.get('/dashboard/stats', opts).then((res: any) => res.success && setStats(res.data)),
-      api.get('/reports/utilization', opts).then((res: any) => res.success && setUtilizationData(res.data || [])).catch(() => null),
-      api.get('/reports/trends', opts).then((res: any) => res.success && setTrendsRaw(res.data || [])).catch(() => null),
-      api.get('/centres', { ttlMs: 60000, swr: true }).then((res: any) => res.success && setCentres(res.data || [])).catch(() => null),
-      api.get('/departments', { ttlMs: 60000, swr: true }).then((res: any) => res.success && setDepartmentsMeta(res.data || [])).catch(() => null),
-    ])
+    const opts = forceFresh ? { noCache: true } : { swr: true, ttlMs: 60000 };
+    api
+      .get('/dashboard/stats', opts)
+      .then((res: any) => {
+        if (res.success) setStats(res.data);
+      })
       .catch((err) => console.error(err))
       .finally(() => setIsLoading(false));
+
+    // Stream secondary analytics & branch metadata without blocking the primary dashboard UI
+    Promise.all([
+      api.get('/reports/utilization', opts).then((res: any) => res.success && setUtilizationData(res.data || [])).catch(() => null),
+      api.get('/reports/trends', opts).then((res: any) => res.success && setTrendsRaw(res.data || [])).catch(() => null),
+      api.get('/centres', { ttlMs: 120000, swr: true }).then((res: any) => res.success && setCentres(res.data || [])).catch(() => null),
+      api.get('/departments', { ttlMs: 120000, swr: true }).then((res: any) => res.success && setDepartmentsMeta(res.data || [])).catch(() => null),
+    ]).catch(() => null);
   };
 
   useEffect(() => {
@@ -119,9 +127,45 @@ export default function AdminDashboardPage() {
     return () => window.removeEventListener('worksphere:refresh', onRefresh);
   }, []);
 
-  const openKpiModal = async (type: 'employees' | 'centres' | 'departments' | 'teams' | 'projects') => {
+  const filterTasksForKpiType = (
+    tasks: any[],
+    type: 'total_tasks' | 'active_tasks' | 'overdue_tasks'
+  ) => {
+    const now = Date.now();
+    if (type === 'active_tasks') {
+      return tasks.filter((t) => ['todo', 'in_progress', 'under_review', 'blocked'].includes(t.status));
+    }
+    if (type === 'overdue_tasks') {
+      return tasks.filter(
+        (t) => t.status !== 'completed' && t.dueDate && new Date(t.dueDate).getTime() < now
+      );
+    }
+    return tasks;
+  };
+
+  const openKpiModal = async (
+    type: 'employees' | 'centres' | 'departments' | 'teams' | 'projects' | 'total_tasks' | 'active_tasks' | 'overdue_tasks'
+  ) => {
     setKpiModalType(type);
     setKpiModalSearch('');
+
+    if (type === 'total_tasks' || type === 'active_tasks' || type === 'overdue_tasks') {
+      const seedTasks = filterTasksForKpiType(stats?.recentTasks || [], type);
+      setKpiModalItems(seedTasks);
+      setKpiModalLoading(seedTasks.length === 0);
+      try {
+        const res: any = await api.get('/tasks', { swr: true, ttlMs: 30000 });
+        if (res?.success) {
+          setKpiModalItems(filterTasksForKpiType(res.data || [], type));
+        }
+      } catch (err) {
+        console.error('Failed to load KPI tasks:', err);
+      } finally {
+        setKpiModalLoading(false);
+      }
+      return;
+    }
+
     setKpiModalLoading(true);
     try {
       if (type === 'employees') {
@@ -151,15 +195,15 @@ export default function AdminDashboardPage() {
           api.get('/workload/teams', { swr: true }).catch(() => ({ success: false, data: [] })),
         ]);
         const teamList = teamsRes?.success ? teamsRes.data || [] : [];
-        const wlMap = new Map((wlRes?.data || []).map((w: any) => [w.team?._id || w._id, w]));
+        const wlMap = new Map((wlRes?.data || []).map((w: any) => [w.teamId || w.team?._id || w._id, w]));
         setKpiModalItems(
           teamList.map((t: any) => {
             const wl: any = wlMap.get(t._id) || {};
             return {
               ...t,
-              membersCount: wl.metrics?.membersCount ?? wl.members?.length ?? 0,
+              membersCount: wl.metrics?.memberCount ?? wl.metrics?.membersCount ?? wl.members?.length ?? 0,
               activeTasksCount: wl.metrics?.activeTasksCount ?? 0,
-              avgUtilization: wl.metrics?.avgUtilization ?? 0,
+              avgUtilization: wl.metrics?.averageUtilization ?? wl.metrics?.avgUtilization ?? 0,
             };
           })
         );
@@ -333,14 +377,14 @@ export default function AdminDashboardPage() {
   const overdueShare = activeTasks > 0 ? Math.round((overdueTasks / activeTasks) * 100) : 0;
 
   const kpiCards = [
-    { label: 'Employees', value: overview.totalEmployees || 0, sub: 'Active staff', icon: Users, tone: 'text-[#172033]', filterStatus: null, detailType: 'employees' as const },
-    { label: 'Centres', value: overview.totalCentres || 0, sub: 'Branch offices', icon: MapPin, tone: 'text-[#172033]', filterStatus: null, detailType: 'centres' as const },
-    { label: 'Departments', value: overview.totalDepartments || 0, sub: 'Business units', icon: Building2, tone: 'text-[#172033]', filterStatus: null, detailType: 'departments' as const },
-    { label: 'Teams', value: overview.totalTeams || 0, sub: 'Delivery squads', icon: Layers, tone: 'text-[#172033]', filterStatus: null, detailType: 'teams' as const },
-    { label: 'Projects', value: overview.totalProjects || 0, sub: 'Active workspaces', icon: FolderGit2, tone: 'text-[#172033]', filterStatus: null, detailType: 'projects' as const },
-    { label: 'Total Tasks', value: totalTasks, sub: `${completionRate}% completed`, icon: CheckSquare, tone: 'text-[#172033]', filterStatus: 'all', detailType: null },
-    { label: 'Active Tasks', value: activeTasks, sub: `${activeShare}% of total`, icon: Activity, tone: 'text-[#2563EB]', filterStatus: 'in_progress', detailType: null },
-    { label: 'Overdue Tasks', value: overdueTasks, sub: `${overdueShare}% of active`, icon: AlertTriangle, tone: overdueTasks > 0 ? 'text-[#DC2626]' : 'text-[#16A34A]', filterStatus: 'blocked', detailType: null },
+    { label: 'Employees', value: overview.totalEmployees || 0, sub: 'Active staff', icon: Users, tone: 'text-[#172033]', detailType: 'employees' as const },
+    { label: 'Centres', value: overview.totalCentres || 0, sub: 'Branch offices', icon: MapPin, tone: 'text-[#172033]', detailType: 'centres' as const },
+    { label: 'Departments', value: overview.totalDepartments || 0, sub: 'Business units', icon: Building2, tone: 'text-[#172033]', detailType: 'departments' as const },
+    { label: 'Teams', value: overview.totalTeams || 0, sub: 'Delivery squads', icon: Layers, tone: 'text-[#172033]', detailType: 'teams' as const },
+    { label: 'Projects', value: overview.totalProjects || 0, sub: 'Active workspaces', icon: FolderGit2, tone: 'text-[#172033]', detailType: 'projects' as const },
+    { label: 'Total Tasks', value: totalTasks, sub: `${completionRate}% completed`, icon: CheckSquare, tone: 'text-[#172033]', detailType: 'total_tasks' as const },
+    { label: 'Active Tasks', value: activeTasks, sub: `${activeShare}% of total`, icon: Activity, tone: 'text-[#2563EB]', detailType: 'active_tasks' as const },
+    { label: 'Overdue Tasks', value: overdueTasks, sub: `${overdueShare}% of active`, icon: AlertTriangle, tone: overdueTasks > 0 ? 'text-[#DC2626]' : 'text-[#16A34A]', detailType: 'overdue_tasks' as const },
   ];
 
   const getUtilBarColor = (pct: number) => {
@@ -424,23 +468,14 @@ export default function AdminDashboardPage() {
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
         {kpiCards.map((kpi, idx) => {
           const Icon = kpi.icon;
-          const isFilterActive = kpi.filterStatus && taskStatusFilter === kpi.filterStatus && kpi.filterStatus !== 'all';
+          const isModalOpen = kpiModalType === kpi.detailType;
           return (
             <Card
               key={kpi.label}
-              onClick={
-                kpi.detailType
-                  ? () => openKpiModal(kpi.detailType!)
-                  : kpi.filterStatus
-                  ? () => {
-                      setTaskStatusFilter(kpi.filterStatus!);
-                      setTaskPage(1);
-                    }
-                  : undefined
-              }
-              className={`p-3.5 ws-interactive-card ws-fade-rise ws-stagger-${idx + 1} ${
-                kpi.filterStatus || kpi.detailType ? 'cursor-pointer hover:border-[#2563EB]/60' : ''
-              } ${isFilterActive ? 'border-[#2563EB] bg-[#EFF6FF]/40' : ''}`}
+              onClick={() => openKpiModal(kpi.detailType)}
+              className={`p-3.5 ws-interactive-card ws-fade-rise ws-stagger-${idx + 1} cursor-pointer hover:border-[#2563EB]/60 ${
+                isModalOpen ? 'border-[#2563EB] bg-[#EFF6FF]/40' : ''
+              }`}
             >
               <div className="flex items-center justify-between gap-1">
                 <span className="text-xs font-medium text-[#64748B] truncate">{kpi.label}</span>
@@ -451,7 +486,7 @@ export default function AdminDashboardPage() {
                 className={`text-[22px] font-semibold mt-1.5 block tabular-nums leading-tight ${kpi.tone}`}
               />
               <span className="text-[11px] text-[#94A3B8] mt-1 block truncate">
-                {kpi.detailType ? `${kpi.sub} • View` : kpi.sub}
+                {`${kpi.sub} • View`}
               </span>
             </Card>
           );
@@ -1077,6 +1112,9 @@ export default function AdminDashboardPage() {
             {kpiModalType === 'departments' && `Business Departments (${kpiModalItems.length})`}
             {kpiModalType === 'teams' && `Delivery Teams & Squads (${kpiModalItems.length})`}
             {kpiModalType === 'projects' && `Active Project Workspaces (${kpiModalItems.length})`}
+            {kpiModalType === 'total_tasks' && `All Organization Tasks (${kpiModalItems.length})`}
+            {kpiModalType === 'active_tasks' && `Active Tasks In Execution (${kpiModalItems.length})`}
+            {kpiModalType === 'overdue_tasks' && `Overdue Tasks Requiring Attention (${kpiModalItems.length})`}
           </DialogTitle>
           <DialogDescription>
             {kpiModalType === 'employees' && 'All active employees, Team Leads, Managers, and Administrators across WorkSphere.'}
@@ -1084,6 +1122,9 @@ export default function AdminDashboardPage() {
             {kpiModalType === 'departments' && 'Business units, department heads, branch locations, and active task load.'}
             {kpiModalType === 'teams' && 'Execution squads, assigned Team Leads, departments, and squad workload.'}
             {kpiModalType === 'projects' && 'Project workspaces, owning managers, departments, and task completion progress.'}
+            {kpiModalType === 'total_tasks' && 'Complete list of tracked tasks across all centres, projects, and execution stages.'}
+            {kpiModalType === 'active_tasks' && 'Tasks currently in To Do, In Progress, Under Review, or Blocked status.'}
+            {kpiModalType === 'overdue_tasks' && 'Incomplete tasks past their due date across teams and branches.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -1237,6 +1278,77 @@ export default function AdminDashboardPage() {
                 ));
               }
 
+              if (kpiModalType === 'total_tasks' || kpiModalType === 'active_tasks' || kpiModalType === 'overdue_tasks') {
+                return filtered.map((t: any) => {
+                  const progress = t.progress ?? (t.status === 'completed' ? 100 : t.status === 'under_review' ? 80 : 25);
+                  const isOverdue = t.status !== 'completed' && t.dueDate && new Date(t.dueDate) < new Date();
+                  return (
+                    <Link
+                      key={t._id}
+                      href={`/dashboard/tasks/${t._id}`}
+                      onClick={() => setKpiModalType(null)}
+                      className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-[#F8FAFC] text-xs transition-colors block"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono font-bold text-[11px] px-1.5 py-0.5 rounded bg-[#EFF6FF] text-[#2563EB]">
+                            {t.key}
+                          </span>
+                          <span className="font-semibold text-[#172033] text-[13px] truncate">{t.title}</span>
+                          <Badge
+                            variant={t.priority === 'critical' ? 'danger' : t.priority === 'high' ? 'warning' : 'outline'}
+                            className="text-[10px] capitalize"
+                          >
+                            {t.priority}
+                          </Badge>
+                          <Badge
+                            variant={
+                              t.status === 'completed'
+                                ? 'success'
+                                : t.status === 'blocked'
+                                ? 'danger'
+                                : t.status === 'under_review'
+                                ? 'warning'
+                                : 'accent'
+                            }
+                            className="text-[10px] capitalize"
+                          >
+                            {t.status?.replace('_', ' ')}
+                          </Badge>
+                        </div>
+                        <p className="text-[11px] text-[#64748B] mt-0.5">
+                          {t.project?.title || 'Project'} &bull;{' '}
+                          {t.assignee ? `${t.assignee.firstName} ${t.assignee.lastName}` : 'Unassigned'}
+                          {t.department?.name ? ` · ${t.department.name}` : ''}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-4 text-[11px] tabular-nums shrink-0">
+                        <div className="text-right">
+                          <span className="text-[#64748B] block">Due Date</span>
+                          <span className={isOverdue ? 'font-semibold text-[#DC2626]' : 'font-medium text-[#172033]'}>
+                            {t.dueDate ? new Date(t.dueDate).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '—'}
+                          </span>
+                        </div>
+                        <div className="w-20">
+                          <div className="flex justify-between text-[10px] font-semibold text-[#172033] mb-0.5">
+                            <span>Progress</span>
+                            <span>{progress}%</span>
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-[#E2E8F0] overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${
+                                progress === 100 ? 'bg-[#16A34A]' : progress >= 60 ? 'bg-[#2563EB]' : 'bg-[#D97706]'
+                              }`}
+                              style={{ width: `${Math.min(100, progress)}%` }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                });
+              }
+
               // projects
               return filtered.map((p: any) => (
                 <div key={p._id} className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-[#F8FAFC] text-xs">
@@ -1286,7 +1398,10 @@ export default function AdminDashboardPage() {
               Open Branches &amp; Organization
             </Button>
           )}
-          {kpiModalType === 'projects' && (
+          {(kpiModalType === 'projects' ||
+            kpiModalType === 'total_tasks' ||
+            kpiModalType === 'active_tasks' ||
+            kpiModalType === 'overdue_tasks') && (
             <Button variant="outline" size="sm" href="/dashboard/tasks">
               Open Task Board
             </Button>

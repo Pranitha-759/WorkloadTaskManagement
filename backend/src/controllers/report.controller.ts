@@ -18,7 +18,7 @@ export class ReportController {
       }
       const data = await ReportService.getDepartmentUtilization(orgId!);
       const payload = { success: true, data };
-      memoryCache.set(cacheKey, payload, 30);
+      memoryCache.set(cacheKey, payload, 90);
       res.status(200).json(payload);
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });
@@ -36,7 +36,7 @@ export class ReportController {
       }
       const data = await ReportService.getEstimatedVsActualReport(orgId!);
       const payload = { success: true, data };
-      memoryCache.set(cacheKey, payload, 30);
+      memoryCache.set(cacheKey, payload, 90);
       res.status(200).json(payload);
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });
@@ -54,7 +54,7 @@ export class ReportController {
       }
       const data = await ReportService.getTaskCompletionTrends(orgId!);
       const payload = { success: true, data };
-      memoryCache.set(cacheKey, payload, 30);
+      memoryCache.set(cacheKey, payload, 90);
       res.status(200).json(payload);
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });

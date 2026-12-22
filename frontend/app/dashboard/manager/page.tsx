@@ -36,20 +36,24 @@ export default function ManagerDashboardPage() {
   const [taskViewTab, setTaskViewTab] = useState<'deadlines' | 'all'>('deadlines');
 
   const loadDashboard = (forceFresh = false, scopeOverride: 'team' | 'all' = taskScope) => {
-    const opts = forceFresh ? { noCache: true } : { swr: true };
-    Promise.all([
-      api.get(`/dashboard/stats?scope=${scopeOverride}`, opts).then((res: any) => {
+    const opts = forceFresh ? { noCache: true } : { swr: true, ttlMs: 60000 };
+    api
+      .get(`/dashboard/stats?scope=${scopeOverride}`, opts)
+      .then((res: any) => {
         if (res.success) setStats(res.data);
-      }),
-      api.get('/centres/summary', { ttlMs: 60000, swr: true }).then((res: any) => {
-        if (res.success) setCentres(res.data || []);
-      }),
-    ])
+      })
       .catch((err) => console.error(err))
       .finally(() => {
         setIsLoading(false);
         setIsSwitchingScope(false);
       });
+
+    api
+      .get('/centres/summary', { ttlMs: 120000, swr: true })
+      .then((res: any) => {
+        if (res.success) setCentres(res.data || []);
+      })
+      .catch(() => null);
   };
 
   useEffect(() => {

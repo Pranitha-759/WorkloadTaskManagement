@@ -35,7 +35,7 @@ export class WorkloadController {
       });
 
       const responseData = { success: true, data: heatmap };
-      memoryCache.set(cacheKey, responseData, 30);
+      memoryCache.set(cacheKey, responseData, 60);
       res.status(200).json(responseData);
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });
@@ -84,7 +84,7 @@ export class WorkloadController {
       });
 
       const responseData = { success: true, count: teamsWorkload.length, data: teamsWorkload };
-      memoryCache.set(cacheKey, responseData, 30);
+      memoryCache.set(cacheKey, responseData, 60);
       res.status(200).json(responseData);
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });

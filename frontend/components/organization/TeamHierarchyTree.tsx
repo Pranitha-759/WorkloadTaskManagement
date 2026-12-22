@@ -80,7 +80,7 @@ export const TeamHierarchyTree: React.FC<{ compact?: boolean }> = ({ compact = f
   useEffect(() => {
     const loadTree = (force = false) => {
       api
-        .get('/team-tree', force ? { ttlMs: 0 } : { ttlMs: 15000 })
+        .get('/team-tree', force ? { noCache: true } : { ttlMs: 60000, swr: true })
         .then((res: any) => {
           if (res.success && res.data) {
             setTreeData(res.data);

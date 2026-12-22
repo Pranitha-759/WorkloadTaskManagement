@@ -92,7 +92,7 @@ export class UserController {
       }
 
       const payload = { success: true, count: users.length, data: users };
-      memoryCache.set(cacheKey, payload, 25);
+      memoryCache.set(cacheKey, payload, 60);
       res.status(200).json(payload);
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });

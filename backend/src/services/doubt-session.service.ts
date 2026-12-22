@@ -4,6 +4,7 @@ import { User } from '../models/User.js';
 import { EmployeeSkill } from '../models/EmployeeSkill.js';
 import '../models/Skill.js';
 import { CapacityService } from './capacity.service.js';
+import { WorkloadService } from './workload.service.js';
 import { NotificationService } from './notification.service.js';
 import { memoryCache } from '../utils/cache.js';
 
@@ -82,7 +83,7 @@ export class DoubtSessionService {
     }
 
     const searchLower = (params.search || '').trim().toLowerCase();
-    const results: any[] = [];
+    const candidates: { user: any; uSkills: any[]; fullName: string }[] = [];
 
     for (const u of users) {
       const uid = u._id.toString();
@@ -123,14 +124,50 @@ export class DoubtSessionService {
         }
       }
 
-      const cap = await CapacityService.calculateCapacity(u._id, dayStart, dayEnd);
-      const dayCap = cap.dailyBreakdown[0] || {
-        scheduledHours: 0,
-        leaveHours: 0,
-        holidayHours: 0,
-        availableCapacityHours: 0,
-        plannedTaskHours: 0,
-        utilizationPercentage: 0,
+      candidates.push({ user: u, uSkills, fullName });
+    }
+
+    // Single batched heatmap query across all candidate mentors (5 parallel DB queries total vs N*5 sequential queries)
+    const candidateIds = candidates.map((c) => c.user._id.toString());
+    const heatmap =
+      candidateIds.length > 0
+        ? await WorkloadService.getWorkloadHeatmap({
+            organizationId: params.organizationId,
+            userIds: candidateIds,
+            startDate: dayStart,
+            endDate: dayEnd,
+          })
+        : { rows: [] };
+
+    const cellByUserId = new Map<string, any>();
+    for (const row of heatmap.rows) {
+      if (row.cells[0]) {
+        cellByUserId.set(row.employeeId, row.cells[0]);
+      }
+    }
+
+    const results: any[] = [];
+
+    for (const { user: u, uSkills, fullName } of candidates) {
+      const uid = u._id.toString();
+      const cell = cellByUserId.get(uid);
+      const scheduledHours = cell?.scheduledHours ?? 0;
+      const holidayHours = cell?.holiday ? scheduledHours : 0;
+      const availableCapacityHours = cell?.availableCapacityHours ?? 0;
+      const leaveHours =
+        cell?.leave && cell.leave !== 'wfh'
+          ? Math.max(0, scheduledHours - availableCapacityHours - holidayHours)
+          : 0;
+      const plannedTaskHours = cell?.plannedHours ?? 0;
+      const utilizationPercentage = cell?.utilizationPercentage ?? 0;
+
+      const dayCap = {
+        scheduledHours,
+        leaveHours,
+        holidayHours,
+        availableCapacityHours,
+        plannedTaskHours,
+        utilizationPercentage,
       };
 
       const freeHours = Math.max(
@@ -361,6 +398,8 @@ export class DoubtSessionService {
       entityType: 'user',
     });
 
+    memoryCache.flush();
+
     return DoubtSession.findById(created._id)
       .populate('requesterId', 'firstName lastName email title role avatar')
       .populate('mentorId', 'firstName lastName email title role avatar mentorAvgRating mentorRecognitionPoints doubtSessionsCompleted')
@@ -468,6 +507,8 @@ export class DoubtSessionService {
         entityType: 'user',
       });
     }
+
+    memoryCache.flush();
 
     return DoubtSession.findById(session._id)
       .populate('requesterId', 'firstName lastName email title role avatar')

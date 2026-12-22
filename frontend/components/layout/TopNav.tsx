@@ -132,7 +132,10 @@ export const TopNav: React.FC<TopNavProps> = ({
   const fetchNotifications = async (force = false) => {
     if (typeof document !== 'undefined' && document.hidden && !force) return;
     try {
-      const res: any = await api.get('/notifications', force ? { ttlMs: 0 } : { ttlMs: 10000 });
+      const res: any = await api.get(
+        '/notifications',
+        force ? { noCache: true } : { ttlMs: 30000, swr: true }
+      );
       if (res.success) {
         const notifs = (res.data || []).filter(
           (n: NotificationItem) => !n.title?.toLowerCase().startsWith('security alert:')
@@ -146,8 +149,8 @@ export const TopNav: React.FC<TopNavProps> = ({
   };
 
   useEffect(() => {
-    fetchNotifications(true);
-    const interval = setInterval(() => fetchNotifications(false), 30000);
+    fetchNotifications(false);
+    const interval = setInterval(() => fetchNotifications(false), 60000);
     const handleRefresh = () => fetchNotifications(true);
     window.addEventListener('worksphere:refresh', handleRefresh);
     return () => {

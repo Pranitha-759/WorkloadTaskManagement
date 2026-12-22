@@ -565,7 +565,7 @@ export class TaskController {
       const tasksWithProgress = tasks.map((t: any) => enrichTaskWithStages(t));
 
       const responseData = { success: true, count: tasksWithProgress.length, data: tasksWithProgress };
-      memoryCache.set(cacheKey, responseData, 15);
+      memoryCache.set(cacheKey, responseData, 45);
       res.status(200).json(responseData);
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });

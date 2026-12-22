@@ -49,7 +49,10 @@ export const CompanyNewsCard: React.FC<CompanyNewsCardProps> = ({ limit = 5, com
 
   const fetchAnnouncements = async (force = false) => {
     try {
-      const res: any = await api.get(`/notifications/announcements?limit=${limit}`, force ? { ttlMs: 0 } : { ttlMs: 15000 });
+      const res: any = await api.get(
+        `/notifications/announcements?limit=${limit}`,
+        force ? { noCache: true } : { ttlMs: 60000, swr: true }
+      );
       if (res.success) {
         setAnnouncements(res.data || []);
       }

@@ -127,7 +127,7 @@ export class DashboardController {
             recentTasks: recentTasksWithProgress,
           },
         };
-        memoryCache.set(cacheKey, responseData, 20);
+        memoryCache.set(cacheKey, responseData, 60);
         res.status(200).json(responseData);
         return;
       }
@@ -234,7 +234,7 @@ export class DashboardController {
             taskScope: scopeParam,
           },
         };
-        memoryCache.set(cacheKey, responseData, 20);
+        memoryCache.set(cacheKey, responseData, 60);
         res.status(200).json(responseData);
         return;
       }
@@ -319,7 +319,7 @@ export class DashboardController {
             taskScope: scopeParam,
           },
         };
-        memoryCache.set(cacheKey, responseData, 20);
+        memoryCache.set(cacheKey, responseData, 60);
         res.status(200).json(responseData);
         return;
       }
@@ -382,7 +382,7 @@ export class DashboardController {
           dailySchedule: capacity.dailyBreakdown,
         },
       };
-      memoryCache.set(cacheKey, responseData, 20);
+      memoryCache.set(cacheKey, responseData, 60);
       res.status(200).json(responseData);
     } catch (err: any) {
       res.status(500).json({ success: false, message: err.message });

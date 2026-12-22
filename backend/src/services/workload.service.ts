@@ -236,6 +236,7 @@ export class WorkloadService {
       Task.find({
         $or: [{ assignee: user._id }, { 'stages.assignee': user._id }],
       })
+        .select('-attachments.url -stages.submittedAttachment.url -stages.comments.imageUrl -activityHistory')
         .populate('project', 'title key')
         .populate('team', 'name')
         .sort({ status: 1, dueDate: 1 })
@@ -476,7 +477,9 @@ export class WorkloadService {
         assignee: { $in: userIds },
         status: { $in: ['todo', 'in_progress', 'under_review', 'blocked'] },
         startDate: { $lte: end },
-      }).lean(),
+      })
+        .select('-attachments.url -stages.submittedAttachment.url -stages.comments.imageUrl -activityHistory')
+        .lean(),
     ]);
 
     const thresholds = org?.workloadThresholds || {
@@ -725,10 +728,12 @@ export class WorkloadService {
       new Set(memberships.map((m) => (m.userId as any)?._id?.toString()).filter(Boolean))
     );
 
-    // Batch query: Fetch all tasks for all teams and all members in a single query
+    // Batch query: Fetch all lightweight task fields for teams and members
     const allRelevantTasks = await Task.find({
       $or: [{ team: { $in: teamIds } }, { assignee: { $in: allMemberUserIds } }],
-    }).lean();
+    })
+      .select('team assignee status dueDate estimatedHours actualHours remainingHours startDate')
+      .lean();
 
     const now = new Date();
     const diffToMon = now.getDay() === 0 ? -6 : 1 - now.getDay();
@@ -744,18 +749,28 @@ export class WorkloadService {
       999
     );
 
-    // Pre-calculate capacity for all unique members in parallel (caches across multiple teams)
-    const userCapCache = new Map<string, any>();
-    await Promise.all(
-      allMemberUserIds.map(async (uid) => {
-        try {
-          const cap = await CapacityService.calculateCapacity(uid, startOfWeek, endOfWeek);
-          userCapCache.set(uid, cap);
-        } catch {
-          // Gracefully fallback if individual user capacity calculation fails
-        }
-      })
-    );
+    // Single batched heatmap computation instead of N separate per-user capacity DB roundtrips
+    const heatmap = await this.getWorkloadHeatmap({
+      organizationId: options.organizationId,
+      departmentId: options.departmentId,
+      centreId: options.centreId,
+      userIds: allMemberUserIds,
+      startDate: startOfWeek,
+      endDate: endOfWeek,
+    });
+    const userCapCache = new Map<
+      string,
+      { availableCapacityHours: number; plannedHours: number; utilizationPercentage: number }
+    >();
+    for (const row of heatmap.rows) {
+      const capHours = row.cells.reduce((s, c) => s + (c.availableCapacityHours || 0), 0);
+      const planHours = row.cells.reduce((s, c) => s + (c.plannedHours || 0), 0);
+      userCapCache.set(row.employeeId, {
+        availableCapacityHours: Math.round(capHours * 10) / 10,
+        plannedHours: Math.round(planHours * 10) / 10,
+        utilizationPercentage: row.weeklyAverageUtilization,
+      });
+    }
 
     const teamSummaries: TeamWorkloadSummary[] = [];
 
