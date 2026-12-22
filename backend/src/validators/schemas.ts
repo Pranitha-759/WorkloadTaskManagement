@@ -153,6 +153,7 @@ export const submitTaskDeliverableSchema = z.object({
   recipientId: z.string().optional().nullable(),
   sendToChat: z.boolean().optional().default(true),
   note: z.string().trim().max(2000).optional().default(''),
+  hoursLogged: z.number().min(0.25, 'Hours must be at least 0.25').max(24, 'Hours cannot exceed 24').nullable().optional(),
 });
 
 export const addStageCommentSchema = z

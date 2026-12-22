@@ -77,6 +77,7 @@ export default function TaskDetailPage() {
     size: number;
   } | null>(null);
   const [submitNote, setSubmitNote] = useState('');
+  const [submitHours, setSubmitHours] = useState('');
   const [submitRecipientId, setSubmitRecipientId] = useState('');
   const [submitSendToChat, setSubmitSendToChat] = useState(true);
   const [submitWorkError, setSubmitWorkError] = useState('');
@@ -173,6 +174,7 @@ export default function TaskDetailPage() {
     setSubmitModalStage(stage);
     setSubmitFile(null);
     setSubmitNote('');
+    setSubmitHours('');
     setSubmitWorkError('');
     setSubmitSendToChat(true);
     const defaultRec =
@@ -224,6 +226,16 @@ export default function TaskDetailPage() {
     e.preventDefault();
     if (!task || !submitModalStage || isSubmittingWork) return;
     setSubmitWorkError('');
+
+    const parsedHours = submitHours.trim() ? Number(submitHours.trim()) : undefined;
+    if (
+      parsedHours !== undefined &&
+      (!Number.isFinite(parsedHours) || parsedHours < 0.25 || parsedHours > 24)
+    ) {
+      setSubmitWorkError('Hours Spent must be between 0.25 and 24 hours (or leave blank).');
+      return;
+    }
+
     setIsSubmittingWork(true);
     try {
       const stageKey = submitModalStage._id || String(submitModalStage.order);
@@ -236,6 +248,7 @@ export default function TaskDetailPage() {
           recipientId: submitRecipientId || undefined,
           sendToChat: submitSendToChat,
           note: submitNote.trim(),
+          ...(parsedHours !== undefined ? { hoursLogged: parsedHours } : {}),
         },
         { timeoutMs: 45000 }
       );
@@ -1381,6 +1394,25 @@ export default function TaskDetailPage() {
                   placeholder="Describe completed work, updated Excel sheet changes, or verification details..."
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                 />
+              </div>
+
+              <div>
+                <label className="font-semibold text-slate-800 block mb-1">
+                  Hours Spent (Optional)
+                </label>
+                <input
+                  type="number"
+                  min="0.25"
+                  max="24"
+                  step="0.25"
+                  value={submitHours}
+                  onChange={(e) => setSubmitHours(e.target.value)}
+                  placeholder="e.g. 2.5 (automatically submits a pending timesheet entry)"
+                  className="w-full h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  If entered, WorkSphere logs these hours to Timesheets for Manager/Lead approval.
+                </p>
               </div>
 
               <div className="space-y-1.5">

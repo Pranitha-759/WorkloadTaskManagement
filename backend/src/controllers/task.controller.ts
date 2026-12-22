@@ -1457,7 +1457,7 @@ export class TaskController {
     try {
       const userId = String(req.user!._id);
       const actorName = `${req.user?.firstName || 'Team'} ${req.user?.lastName || 'Member'}`.trim();
-      const { attachment, stageId, markStageDone = true, recipientId, sendToChat = true, note = '' } =
+      const { attachment, stageId, markStageDone = true, recipientId, sendToChat = true, note = '', hoursLogged } =
         req.body || {};
 
       const task = await Task.findById(req.params.id);
@@ -1560,6 +1560,42 @@ export class TaskController {
       // 3. Recompute stage summary & sync overall task progress, remainingHours, and workflow status
       const { summary, orderedStages: updatedOrdered, allNonApprovalDone } = TaskController.syncTaskProgressState(task);
 
+      let loggedHoursEntry: number | null = null;
+      const numericHours = typeof hoursLogged === 'number' ? hoursLogged : Number(hoursLogged);
+      if (
+        !req.user?.isVisitor &&
+        hoursLogged !== undefined &&
+        hoursLogged !== null &&
+        Number.isFinite(numericHours) &&
+        numericHours >= 0.25 &&
+        numericHours <= 24
+      ) {
+        const roundedHours = Math.round(numericHours * 10) / 10;
+        const tsDescription = [
+          affectedStage ? `[Stage ${affectedStage.order}: ${affectedStage.title}]` : '',
+          note && String(note).trim()
+            ? String(note).trim()
+            : savedAttachment
+            ? `Submitted deliverable "${savedAttachment.name}"`
+            : `Completed work submission on ${task.key}`,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .slice(0, 500);
+
+        await Timesheet.create({
+          employeeId: new mongoose.Types.ObjectId(userId),
+          taskId: task._id,
+          projectId: task.project,
+          date: new Date(),
+          hoursLogged: roundedHours,
+          description: tsDescription,
+          status: 'submitted',
+          submittedAt: new Date(),
+        });
+        loggedHoursEntry = roundedHours;
+      }
+
       if (!req.user?.isVisitor) {
         const parts: string[] = [];
         if (savedAttachment) parts.push(`submitted updated file "${savedAttachment.name}"`);
@@ -1570,6 +1606,7 @@ export class TaskController {
               : `submitted stage "${affectedStage.title}" for acceptance`
           );
         }
+        if (loggedHoursEntry !== null) parts.push(`logged ${loggedHoursEntry}h for timesheet review`);
         if (note && String(note).trim()) parts.push(`note: "${String(note).trim().slice(0, 120)}"`);
         task.activityHistory.push({
           action: 'deliverable_submitted',
@@ -1735,6 +1772,7 @@ export class TaskController {
           completedStageTitle: affectedStage?.status === 'completed' ? affectedStage.title : null,
           submittedStageTitle: affectedStage?.status === 'submitted' ? affectedStage.title : null,
           transitionOutcome: transitionOutcome || null,
+          loggedHours: loggedHoursEntry,
           chatDeliveredTo,
         },
       });
