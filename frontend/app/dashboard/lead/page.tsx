@@ -73,24 +73,31 @@ export default function LeadDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <h1 className="text-[22px] sm:text-2xl font-semibold tracking-tight text-[#172033]">Team Lead Dashboard</h1>
-          <p className="text-[13px] text-[#64748B] mt-0.5">
+          <p
+            className="text-[13px] text-[#64748B] mt-0.5 truncate"
+            title={
+              supervisedTeamNames.length > 0
+                ? `Supervising ${supervisedTeamNames.join(', ')} • Sprint execution, blockers & stage tracking`
+                : undefined
+            }
+          >
             {supervisedTeamNames.length > 0
               ? `Supervising ${supervisedTeamNames.join(', ')} • Sprint execution, blockers & stage tracking`
               : 'Sprint execution, blocker resolution, cross-role task tracking, and team progress'}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-nowrap items-center gap-1.5 shrink-0 overflow-x-auto max-w-full pb-0.5 lg:pb-0">
           <Button
             type="button"
             size="sm"
             variant={taskScope === 'mine' ? 'default' : 'outline'}
             onClick={() => handleTaskScopeChange('mine')}
-            className="gap-1.5 whitespace-nowrap"
+            className="gap-1.5 h-8 px-2.5 text-xs whitespace-nowrap shrink-0"
           >
-            <UserCheck className="h-3.5 w-3.5" />
+            <UserCheck className="h-3.5 w-3.5 shrink-0" />
             <span>My Tasks</span>
           </Button>
           <Button
@@ -98,9 +105,9 @@ export default function LeadDashboardPage() {
             size="sm"
             variant={taskScope === 'team' ? 'default' : 'outline'}
             onClick={() => handleTaskScopeChange('team')}
-            className="gap-1.5 whitespace-nowrap"
+            className="gap-1.5 h-8 px-2.5 text-xs whitespace-nowrap shrink-0"
           >
-            <Users className="h-3.5 w-3.5" />
+            <Users className="h-3.5 w-3.5 shrink-0" />
             <span>My Team Tasks</span>
           </Button>
           <Button
@@ -108,17 +115,27 @@ export default function LeadDashboardPage() {
             size="sm"
             variant={taskScope === 'all' ? 'default' : 'outline'}
             onClick={() => handleTaskScopeChange('all')}
-            className="gap-1.5 whitespace-nowrap"
+            className="gap-1.5 h-8 px-2.5 text-xs whitespace-nowrap shrink-0"
           >
-            <Layers className="h-3.5 w-3.5" />
+            <Layers className="h-3.5 w-3.5 shrink-0" />
             <span>All Tasks</span>
           </Button>
-          <Button href="/dashboard/workload" size="sm" variant="teal" className="gap-1.5 whitespace-nowrap">
-            <Activity className="h-3.5 w-3.5" />
+          <Button
+            href="/dashboard/workload"
+            size="sm"
+            variant="teal"
+            className="gap-1.5 h-8 px-2.5 text-xs whitespace-nowrap shrink-0"
+          >
+            <Activity className="h-3.5 w-3.5 shrink-0" />
             <span>Team Capacity</span>
           </Button>
-          <Button href={`/dashboard/tasks?scope=${taskScope}`} size="sm" variant="sky" className="gap-1.5 whitespace-nowrap">
-            <CheckSquare className="h-3.5 w-3.5" />
+          <Button
+            href={`/dashboard/tasks?scope=${taskScope}`}
+            size="sm"
+            variant="sky"
+            className="gap-1.5 h-8 px-2.5 text-xs whitespace-nowrap shrink-0"
+          >
+            <CheckSquare className="h-3.5 w-3.5 shrink-0" />
             <span>Task Board</span>
           </Button>
         </div>
