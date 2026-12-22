@@ -128,6 +128,33 @@ export async function ensureTaskLeadAndManagerInvolvement(opts: {
     }
   }
 
+  // 3. Ensure Primary Task Assignee also owns an execution stage (so their work is visible in Stages)
+  if (opts.assigneeId && Array.isArray(opts.stages) && opts.stages.length >= 2) {
+    const assigneeStr = opts.assigneeId.toString();
+    const alreadyOwnsStage = opts.stages.some(
+      (s) => s.assignee && s.assignee.toString() === assigneeStr
+    );
+    if (!alreadyOwnsStage) {
+      const ordered = [...opts.stages].sort((a, b) => (a.order || 0) - (b.order || 0));
+      const execStage =
+        ordered.find(
+          (s, idx) =>
+            idx > 0 &&
+            idx < ordered.length - 1 &&
+            s.status !== 'completed' &&
+            !s.submittedBy &&
+            !s.completedBy &&
+            (/implementation|build|develop|api|ui/i.test(s.title) || idx === 1)
+        ) ||
+        ordered.find((s, idx) => idx > 0 && idx < ordered.length - 1 && s.status !== 'completed');
+
+      if (execStage) {
+        execStage.assignee = new mongoose.Types.ObjectId(assigneeStr);
+        notes.push(`Primary assignee linked to "${execStage.title}"`);
+      }
+    }
+  }
+
   return {
     leadAssigned: leadRes.assigned,
     leadId: resolvedLeadId,

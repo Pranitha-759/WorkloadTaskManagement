@@ -1123,14 +1123,68 @@ export default function TaskDetailPage() {
           </Card>
 
           <Card className="p-5 border-slate-200 bg-white space-y-4">
-            <h3 className="font-bold text-sm text-slate-900">Lead Owner & Timeline</h3>
+            <h3 className="font-bold text-sm text-slate-900">Task Owner &amp; Execution</h3>
             <div className="space-y-3">
-              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-                <span className="text-[10px] font-semibold text-slate-400 uppercase block">Primary Task Owner</span>
-                <span className="font-bold text-slate-900 mt-1 block">
-                  {task.assignee ? `${task.assignee.firstName} ${task.assignee.lastName}` : 'Unassigned'}
-                </span>
-                <span className="text-[11px] text-slate-500">{task.assignee?.title || 'Assign via Smart Assign'}</span>
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+                <div>
+                  <span className="text-[10px] font-semibold text-slate-400 uppercase block">Primary Task Owner</span>
+                  <span className="font-bold text-slate-900 mt-1 block">
+                    {task.assignee ? `${task.assignee.firstName} ${task.assignee.lastName}` : 'Unassigned'}
+                  </span>
+                  <span className="text-[11px] text-slate-500 block">
+                    {task.assignee?.title || 'Assign via Smart Assign'}
+                  </span>
+                </div>
+
+                {task.assignee && (() => {
+                  const ownerId = task.assignee?._id || task.assignee;
+                  const ownerStages = (task.stages || []).filter(
+                    (s: any) => (s.assignee?._id || s.assignee) === ownerId
+                  );
+                  return (
+                    <div className="pt-2 border-t border-slate-200/80 space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-slate-500">Logged Effort</span>
+                        <span className="font-semibold text-slate-800 tabular-nums">
+                          {task.actualHours || 0}h / {task.estimatedHours || 0}h est.
+                        </span>
+                      </div>
+                      {ownerStages.length > 0 ? (
+                        <div className="space-y-1">
+                          {ownerStages.map((st: any) => (
+                            <div
+                              key={st._id || st.order}
+                              className="flex items-center justify-between gap-2 text-[11px]"
+                            >
+                              <span className="text-slate-600 truncate">
+                                Stage {st.order}: {st.title}
+                              </span>
+                              <span
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 capitalize ${
+                                  st.status === 'completed'
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : st.status === 'submitted'
+                                    ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                    : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                }`}
+                              >
+                                {st.status === 'completed'
+                                  ? 'Done'
+                                  : st.status === 'submitted'
+                                  ? 'Submitted'
+                                  : 'In Queue'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-slate-500">
+                          Work status tracked in Stages &amp; Activity History.
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
               <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
                 <span className="text-[10px] font-semibold text-slate-400 uppercase block">Planned Window</span>
