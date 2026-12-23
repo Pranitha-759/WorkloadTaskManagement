@@ -110,55 +110,19 @@ export function buildTaskDailyAllocation(
 
 export class CapacityService {
   /**
-   * Calculate exact capacity and breakdown for an employee over a specific date range.
-   * Handles multi-day leaves, holidays, deduplication, and zero-capacity days safely.
+   * Compute capacity breakdown from pre-fetched database documents (zero DB calls).
    */
-  static async calculateCapacity(
-    employeeId: string | mongoose.Types.ObjectId,
-    startDateInput: Date | string,
-    endDateInput: Date | string
-  ): Promise<CapacityResult> {
-    const user = await User.findById(employeeId).lean();
-    if (!user) {
-      throw new Error(`Employee with ID ${employeeId} not found`);
-    }
-
-    const start = new Date(startDateInput);
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(endDateInput);
-    end.setHours(23, 59, 59, 999);
-
-    if (start > end) {
-      throw new Error('Start date must be before or equal to end date');
-    }
-
-    // High-performance parallel queries for schedule, org defaults, leaves, holidays, and active tasks
-    const [customSchedule, org, approvedLeaves, holidays, activeTasks] = await Promise.all([
-      WorkingSchedule.findOne({
-        $or: [{ employeeId: user._id }, { organizationId: user.organizationId, employeeId: null }],
-      })
-        .sort({ employeeId: -1 }) // Specific employee schedule takes precedence
-        .lean(),
-      Organization.findById(user.organizationId).select('workingSchedule').lean(),
-      Leave.find({
-        employeeId: user._id,
-        status: 'approved',
-        startDate: { $lte: end },
-        endDate: { $gte: start },
-      }).lean(),
-      Holiday.find({
-        organizationId: user.organizationId,
-        date: { $gte: start, $lte: end },
-        $or: [{ centreId: null }, { centreId: user.centreId }],
-      }).lean(),
-      Task.find({
-        assignee: user._id,
-        status: { $in: ['todo', 'in_progress', 'under_review', 'blocked'] },
-        startDate: { $lte: end },
-      })
-        .select('-attachments.url -stages.submittedAttachment.url -stages.comments.imageUrl -activityHistory')
-        .lean(),
-    ]);
+  private static computeCapacityFromData(params: {
+    user: any;
+    start: Date;
+    end: Date;
+    customSchedule: any;
+    org: any;
+    approvedLeaves: any[];
+    holidays: any[];
+    activeTasks: any[];
+  }): CapacityResult {
+    const { user, start, end, customSchedule, org, approvedLeaves, holidays, activeTasks } = params;
 
     const standardDailyHours =
       customSchedule?.dailyHours ||
@@ -228,25 +192,20 @@ export class CapacityService {
 
         if (matchingLeave) {
           if (matchingLeave.leaveType === 'wfh') {
-            // WFH keeps full scheduled remote working capacity (no hours deducted)
             dayLeaveType = dayHoliday === 0 ? 'wfh' : 'wfh (coincides with holiday)';
           } else if (dayHoliday === 0) {
-            // Regular leave: if already a holiday, do not double-count leave hours
             dayLeave = standardDailyHours;
             dayLeaveType = matchingLeave.leaveType;
             totalLeaveHours += dayLeave;
           } else {
-            // Document leave coincided with holiday
             dayLeaveType = `${matchingLeave.leaveType} (coincides with holiday)`;
           }
         }
       }
 
-      // Available Capacity = Scheduled Working Hours - Approved Leave Hours - Holiday Hours
       const availableCapacityHours = Math.max(0, dayScheduled - dayLeave - dayHoliday);
       totalAvailableCapacity += availableCapacityHours;
 
-      // Estimate daily distributed planned task hours across working days (non-holiday)
       let dailyPlannedHours = 0;
       if (isWorkDay && dayHoliday === 0) {
         for (const alloc of taskAllocations) {
@@ -278,11 +237,9 @@ export class CapacityService {
         utilizationPercentage: dailyUtil,
       });
 
-      // Advance one day
       cur.setDate(cur.getDate() + 1);
     }
 
-    // Total actual logged hours from active tasks in this period (planned hours reflect window allocation)
     let totalActualLoggedHours = 0;
     for (const t of activeTasks) {
       totalActualLoggedHours += t.actualHours || 0;
@@ -310,6 +267,164 @@ export class CapacityService {
       utilizationPercentage: overallUtilization,
       dailyBreakdown,
     };
+  }
+
+  /**
+   * Batch-calculate capacities for many employees using at most 4–5 parallel MongoDB queries total.
+   */
+  static async calculateCapacityBatch(params: {
+    users: any[];
+    organizationId?: string;
+    startDateInput: Date | string;
+    endDateInput: Date | string;
+    prefetchedActiveTasks?: any[];
+  }): Promise<Map<string, CapacityResult>> {
+    const result = new Map<string, CapacityResult>();
+    if (!params.users || params.users.length === 0) return result;
+
+    const start = new Date(params.startDateInput);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(params.endDateInput);
+    end.setHours(23, 59, 59, 999);
+
+    const orgId = params.organizationId || params.users[0]?.organizationId;
+    const userIds = params.users.map((u) => u._id);
+
+    const [schedules, org, approvedLeaves, holidays, fetchedTasks] = await Promise.all([
+      WorkingSchedule.find({
+        $or: [{ employeeId: { $in: userIds } }, ...(orgId ? [{ organizationId: orgId, employeeId: null }] : [])],
+      }).lean(),
+      orgId ? Organization.findById(orgId).select('workingSchedule').lean() : Promise.resolve(null),
+      Leave.find({
+        employeeId: { $in: userIds },
+        status: 'approved',
+        startDate: { $lte: end },
+        endDate: { $gte: start },
+      }).lean(),
+      Holiday.find({
+        ...(orgId ? { organizationId: orgId } : {}),
+        date: { $gte: start, $lte: end },
+      }).lean(),
+      params.prefetchedActiveTasks
+        ? Promise.resolve(params.prefetchedActiveTasks)
+        : Task.find({
+            assignee: { $in: userIds },
+            status: { $in: ['todo', 'in_progress', 'under_review', 'blocked'] },
+            startDate: { $lte: end },
+          })
+            .select('-attachments.url -stages.submittedAttachment.url -stages.comments.imageUrl -activityHistory')
+            .lean(),
+    ]);
+
+    const defaultOrgSchedule = schedules.find((s) => !s.employeeId) || null;
+    const scheduleByEmp = new Map<string, any>();
+    for (const s of schedules) {
+      if (s.employeeId) scheduleByEmp.set(s.employeeId.toString(), s);
+    }
+
+    const leavesByEmp = new Map<string, any[]>();
+    for (const l of approvedLeaves) {
+      const eId = l.employeeId?.toString();
+      if (!eId) continue;
+      if (!leavesByEmp.has(eId)) leavesByEmp.set(eId, []);
+      leavesByEmp.get(eId)!.push(l);
+    }
+
+    const tasksByEmp = new Map<string, any[]>();
+    for (const t of fetchedTasks) {
+      if (t.startDate && new Date(t.startDate) > end) continue;
+      const aId = (t.assignee as any)?._id?.toString() || t.assignee?.toString();
+      if (!aId) continue;
+      if (!tasksByEmp.has(aId)) tasksByEmp.set(aId, []);
+      tasksByEmp.get(aId)!.push(t);
+    }
+
+    for (const u of params.users) {
+      const uId = u._id.toString();
+      const userCentreId = u.centreId?.toString();
+      const userHolidays = holidays.filter(
+        (h) => !h.centreId || (userCentreId && h.centreId.toString() === userCentreId)
+      );
+
+      result.set(
+        uId,
+        this.computeCapacityFromData({
+          user: u,
+          start,
+          end,
+          customSchedule: scheduleByEmp.get(uId) || defaultOrgSchedule,
+          org,
+          approvedLeaves: leavesByEmp.get(uId) || [],
+          holidays: userHolidays,
+          activeTasks: tasksByEmp.get(uId) || [],
+        })
+      );
+    }
+
+    return result;
+  }
+
+  /**
+   * Calculate exact capacity and breakdown for an employee over a specific date range.
+   * Handles multi-day leaves, holidays, deduplication, and zero-capacity days safely.
+   */
+  static async calculateCapacity(
+    employeeId: string | mongoose.Types.ObjectId,
+    startDateInput: Date | string,
+    endDateInput: Date | string
+  ): Promise<CapacityResult> {
+    const user = await User.findById(employeeId).lean();
+    if (!user) {
+      throw new Error(`Employee with ID ${employeeId} not found`);
+    }
+
+    const start = new Date(startDateInput);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(endDateInput);
+    end.setHours(23, 59, 59, 999);
+
+    if (start > end) {
+      throw new Error('Start date must be before or equal to end date');
+    }
+
+    // High-performance parallel queries for schedule, org defaults, leaves, holidays, and active tasks
+    const [customSchedule, org, approvedLeaves, holidays, activeTasks] = await Promise.all([
+      WorkingSchedule.findOne({
+        $or: [{ employeeId: user._id }, { organizationId: user.organizationId, employeeId: null }],
+      })
+        .sort({ employeeId: -1 }) // Specific employee schedule takes precedence
+        .lean(),
+      Organization.findById(user.organizationId).select('workingSchedule').lean(),
+      Leave.find({
+        employeeId: user._id,
+        status: 'approved',
+        startDate: { $lte: end },
+        endDate: { $gte: start },
+      }).lean(),
+      Holiday.find({
+        organizationId: user.organizationId,
+        date: { $gte: start, $lte: end },
+        $or: [{ centreId: null }, { centreId: user.centreId }],
+      }).lean(),
+      Task.find({
+        assignee: user._id,
+        status: { $in: ['todo', 'in_progress', 'under_review', 'blocked'] },
+        startDate: { $lte: end },
+      })
+        .select('-attachments.url -stages.submittedAttachment.url -stages.comments.imageUrl -activityHistory')
+        .lean(),
+    ]);
+
+    return this.computeCapacityFromData({
+      user,
+      start,
+      end,
+      customSchedule,
+      org,
+      approvedLeaves,
+      holidays,
+      activeTasks,
+    });
   }
 }
 

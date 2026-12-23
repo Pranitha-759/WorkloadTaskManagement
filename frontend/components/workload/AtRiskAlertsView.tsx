@@ -27,8 +27,8 @@ export const AtRiskAlertsView: React.FC = () => {
 
   const fetchAlerts = async () => {
     try {
-      setIsLoading(true);
-      const res: any = await api.get('/alerts/at-risk');
+      if (!data) setIsLoading(true);
+      const res: any = await api.get('/alerts/at-risk', { swr: true, ttlMs: 30000 });
       if (res.success && res.data) {
         setData(res.data);
       }

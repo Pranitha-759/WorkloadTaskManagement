@@ -137,22 +137,23 @@ export class AlertService {
       }
     }
 
-    // 1. Scan for Overloaded Employees concurrently (batched capacity calculations)
+    // 1. Scan for Overloaded Employees using batched capacity query (4 DB queries total instead of N*6)
     const overloadedEmployees: OverloadAlert[] = [];
     const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const nonAdminUsers = users.filter((u) => u.role !== 'admin');
 
-    const capacities = await Promise.all(
-      nonAdminUsers.map((u) =>
-        CapacityService.calculateCapacity(u._id, startOfWeek, endOfWeek).catch(() => null)
-      )
-    );
+    const capacityMap = await CapacityService.calculateCapacityBatch({
+      users: nonAdminUsers,
+      organizationId,
+      startDateInput: startOfWeek,
+      endDateInput: endOfWeek,
+      prefetchedActiveTasks: tasks,
+    });
 
     const notifChecks: Promise<void>[] = [];
 
-    for (let i = 0; i < nonAdminUsers.length; i++) {
-      const u = nonAdminUsers[i];
-      const cap = capacities[i];
+    for (const u of nonAdminUsers) {
+      const cap = capacityMap.get(u._id.toString());
       if (!cap || cap.utilizationPercentage <= 100) continue;
 
       const uTasks = tasksByAssignee.get(u._id.toString()) || [];
