@@ -48,7 +48,7 @@ export interface AiAgentResponse {
 }
 
 const GEMINI_PRIMARY_MODEL = 'gemini-flash-lite-latest';
-const GEMINI_SECONDARY_MODEL = 'gemini-3.5-flash-lite';
+const GEMINI_SECONDARY_MODEL = 'gemini-2.5-flash';
 const ACTIVE_TASK_STATUSES = ['todo', 'in_progress', 'under_review', 'blocked'] as const;
 const CAN_REASSIGN_ROLES = new Set(['admin', 'manager', 'lead', 'visitor']);
 
@@ -391,15 +391,38 @@ export class AiAgentService {
   }
 
   /**
-   * Tool 3: Find deadline risks and overdue tasks
+   * Tool 3: Find deadline risks and overdue tasks (compact payload for fast LLM reasoning)
    */
   static async getDeadlineRisks(organizationId: string) {
     const alertData = await this.getCachedAtRiskSummary(organizationId);
+    const compactTask = (t: any) => ({
+      taskId: t.taskId,
+      key: t.key,
+      title: t.title,
+      status: t.status,
+      priority: t.priority,
+      dueDate: t.dueDate,
+      hoursRemainingToDeadline: t.hoursRemainingToDeadline,
+      assignee: t.assignee?.fullName || 'Unassigned',
+      department: t.departmentName || 'General',
+      project: t.projectName || 'Workspace',
+    });
+
+    const overdueAll = alertData.deadlineRiskTasks.filter((t) => t.riskType === 'overdue');
+    const approachingAll = alertData.deadlineRiskTasks.filter((t) => t.riskType === 'approaching_48h');
+    const blockedAll = alertData.deadlineRiskTasks.filter((t) => t.riskType === 'blocked');
+
     return {
-      overdueTasks: alertData.deadlineRiskTasks.filter((t) => t.riskType === 'overdue'),
-      approachingDeadlineTasks: alertData.deadlineRiskTasks.filter((t) => t.riskType === 'approaching_48h'),
-      blockedTasks: alertData.deadlineRiskTasks.filter((t) => t.riskType === 'blocked'),
-      atRiskProjects: alertData.atRiskProjects,
+      summary: {
+        overdueCount: overdueAll.length,
+        approaching48hCount: approachingAll.length,
+        blockedCount: blockedAll.length,
+        atRiskProjectsCount: alertData.atRiskProjects.length,
+      },
+      overdueTasks: overdueAll.slice(0, 10).map(compactTask),
+      approachingDeadlineTasks: approachingAll.slice(0, 10).map(compactTask),
+      blockedTasks: blockedAll.slice(0, 10).map(compactTask),
+      atRiskProjects: alertData.atRiskProjects.slice(0, 8),
     };
   }
 
@@ -430,6 +453,7 @@ export class AiAgentService {
     }
 
     const rawTasks = await Task.find(filter)
+      .select('-attachments.url -stages.submittedAttachment.url -stages.comments.imageUrl -activityHistory')
       .populate('assignee', 'firstName lastName title')
       .populate('stages.assignee', 'firstName lastName title')
       .populate('project', 'title key')
@@ -1478,6 +1502,7 @@ export class AiAgentService {
 - For ANY question listing or filtering **tasks, projects, under_review items, blocked items, or pending work**, call \`queryTasksAndProjects\`.
 - You may call multiple tools in one turn if needed.
 - For casual greetings ("hi", "hello", "what can you do?"), answer concisely in a friendly way without dumping massive tables unless asked, and suggest 3 tailored actions relevant to a \`${params.userRole}\`.
+- **NEVER mention internal tool or function names** (such as \`recommendAssigneeForTask\`, \`proposeWorkloadRebalance\`, \`findAvailableEmployees\`, \`getDeadlineRisks\`, etc.) in your final reply text—write natural instructions for the user (e.g. "open **Task Assignment**" or "ask me to rebalance workload").
 - Format answers clearly in crisp Markdown using short headings (\`###\`), bold key numbers/names, bullet points, and concise actionable recommendations.`;
   }
 
@@ -1512,10 +1537,13 @@ export class AiAgentService {
 
       case 'getDeadlineRisks': {
         const result = await this.getDeadlineRisks(ctx.organizationId);
+        const overdueCount = result.summary?.overdueCount ?? result.overdueTasks.length;
+        const approachingCount = result.summary?.approaching48hCount ?? result.approachingDeadlineTasks.length;
+        const blockedCount = result.summary?.blockedCount ?? result.blockedTasks.length;
         cards.push({
           type: 'deadline_risk',
           title: 'View At-Risk Tasks in Workload Center',
-          description: `${result.overdueTasks.length} overdue, ${result.approachingDeadlineTasks.length} due <48h, ${result.blockedTasks.length} blocked.`,
+          description: `${overdueCount} overdue, ${approachingCount} due <48h, ${blockedCount} blocked.`,
           data: { link: '/dashboard/workload' },
         });
         return { result, cards };
@@ -1696,7 +1724,7 @@ export class AiAgentService {
         payload.toolConfig = { functionCallingConfig: { mode: 'NONE' } };
       }
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 22000);
+      const timeoutId = setTimeout(() => controller.abort(), 11000);
       let res: Response;
       try {
         res = await fetch(url, {
@@ -1730,15 +1758,21 @@ export class AiAgentService {
     const executedToolCalls: Array<{ name: string; args?: Record<string, any>; result?: Record<string, any> }> = [];
     const collectedCards: AiActionCard[] = [];
     let activeModel = GEMINI_PRIMARY_MODEL;
-    const MAX_ROUNDS = 4;
+    const MAX_ROUNDS = 3;
+    const TOTAL_GEMINI_BUDGET_MS = 20000;
+    const loopStartedAt = Date.now();
 
     for (let round = 0; round < MAX_ROUNDS; round++) {
+      if (Date.now() - loopStartedAt > TOTAL_GEMINI_BUDGET_MS) {
+        console.warn('[Gemini] Total time budget exceeded; triggering deterministic fallback.');
+        break;
+      }
       const allowTools = round < MAX_ROUNDS - 1;
       let responseJson: any;
       try {
         responseJson = await invokeModel(activeModel, contents, allowTools);
       } catch (err: any) {
-        if (activeModel === GEMINI_PRIMARY_MODEL) {
+        if (activeModel === GEMINI_PRIMARY_MODEL && Date.now() - loopStartedAt < 12000) {
           console.warn(`[Gemini] Switching to ${GEMINI_SECONDARY_MODEL}:`, err.message);
           activeModel = GEMINI_SECONDARY_MODEL;
           responseJson = await invokeModel(activeModel, contents, allowTools);
@@ -1822,6 +1856,52 @@ export class AiAgentService {
         toolCalls,
         actionCards,
       };
+    }
+
+    // 1b. Deadline Risks + Stage Bottlenecks combined or deadline risk priority
+    if (/\b(overdue|48h|approaching|deadline risk|bottleneck|blocked)\b/i.test(lower) && !taskKey) {
+      const [{ result: riskRes, cards: riskCards }, { result: stageRes, cards: stageCards }] = await Promise.all([
+        this.executeNamedTool('getDeadlineRisks', {}, params.ctx),
+        this.executeNamedTool('inspectTaskStagesAndStakeholders', { stageStatus: 'pending' }, params.ctx),
+      ]);
+      toolCalls.push(
+        { name: 'getDeadlineRisks', args: {}, result: riskRes },
+        { name: 'inspectTaskStagesAndStakeholders', args: { stageStatus: 'pending' }, result: stageRes }
+      );
+      actionCards.push(...riskCards, ...stageCards.slice(0, 1));
+
+      const overdueCount = riskRes.summary?.overdueCount ?? riskRes.overdueTasks.length;
+      const approachingCount = riskRes.summary?.approaching48hCount ?? riskRes.approachingDeadlineTasks.length;
+      const blockedCount = riskRes.summary?.blockedCount ?? riskRes.blockedTasks.length;
+      const atRiskProjCount = riskRes.summary?.atRiskProjectsCount ?? riskRes.atRiskProjects.length;
+
+      let reply = `### 🚨 Deadlines, Overdue & Stage Bottlenecks\n\n`;
+      reply += `* **Overdue Tasks**: **${overdueCount}**\n`;
+      reply += `* **Approaching Deadlines (<48h)**: **${approachingCount}**\n`;
+      reply += `* **Blocked Tasks**: **${blockedCount}**\n`;
+      reply += `* **At-Risk Projects**: **${atRiskProjCount}**\n\n`;
+
+      if (riskRes.overdueTasks.length > 0) {
+        reply += `#### Top Overdue Deliverables:\n`;
+        riskRes.overdueTasks.slice(0, 5).forEach((t: any) => {
+          reply += `* **${t.key}**: *${t.title}* — **${t.assignee}** (${t.priority?.toUpperCase?.() || 'MEDIUM'})\n`;
+        });
+        reply += '\n';
+      }
+      if (riskRes.blockedTasks.length > 0) {
+        reply += `#### Blocked Tasks:\n`;
+        riskRes.blockedTasks.slice(0, 4).forEach((t: any) => {
+          reply += `* **${t.key}**: *${t.title}* — **${t.assignee}**\n`;
+        });
+        reply += '\n';
+      }
+      if (stageRes.tasks?.length > 0) {
+        reply += `#### Pending Stage Bottlenecks:\n`;
+        stageRes.tasks.slice(0, 4).forEach((t: any) => {
+          reply += `* **${t.key}**: Next stage **${t.stageSummary?.nextPendingStage || 'Pending'}** (${t.stageSummary?.completedStages}/${t.stageSummary?.totalStages} Done)\n`;
+        });
+      }
+      return { reply, toolCalls, actionCards };
     }
 
     // 2. Task Stage / Specific Task Key Inspection

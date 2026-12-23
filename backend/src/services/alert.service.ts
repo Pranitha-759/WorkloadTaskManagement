@@ -9,6 +9,7 @@ import { Notification } from '../models/Notification.js';
 import { CapacityService } from './capacity.service.js';
 import { WorkloadService, WorkloadLevel } from './workload.service.js';
 import { NotificationService } from './notification.service.js';
+import { memoryCache } from '../utils/cache.js';
 
 export interface OverloadAlert {
   employeeId: string;
@@ -84,20 +85,29 @@ export class AlertService {
    * Run automated scan for overload, deadline risks, and blocked work across organization.
    * Dispatches notifications to managers and emits real-time WebSocket alerts.
    */
-  static async scanAndGenerateAlerts(organizationId?: string): Promise<AlertScanResult> {
+  static async scanAndGenerateAlerts(
+    organizationId?: string,
+    options: { emitNotifications?: boolean } = {}
+  ): Promise<AlertScanResult> {
+    const emitNotifications = options.emitNotifications !== false;
     const orgQuery: any = { isActive: true };
     if (organizationId) orgQuery.organizationId = organizationId;
 
-    const [users, departments, tasks, projects] = await Promise.all([
-      User.find(orgQuery).populate('departmentId', 'name managerId').lean(),
+    const [users, departments, allActiveAndProjectTasks, projects] = await Promise.all([
+      User.find(orgQuery).select('-avatar').populate('departmentId', 'name managerId').lean(),
       Department.find(organizationId ? { organizationId, isActive: true } : { isActive: true }).lean(),
-      Task.find({ status: { $nin: ['completed', 'cancelled'] } })
-        .populate('assignee', 'firstName lastName email avatar departmentId')
+      Task.find({})
+        .select('-attachments.url -stages.submittedAttachment.url -stages.comments.imageUrl -activityHistory')
+        .populate('assignee', 'firstName lastName email departmentId')
         .populate('project', 'title key')
         .populate('department', 'name')
         .lean(),
       Project.find(organizationId ? { organizationId } : {}).populate('departmentId', 'name').lean(),
     ]);
+
+    const tasks = allActiveAndProjectTasks.filter(
+      (t) => t.status !== 'completed' && t.status !== 'cancelled'
+    );
 
     const now = new Date();
     const startOfWeek = new Date(now);
@@ -109,64 +119,95 @@ export class AlertService {
     endOfWeek.setHours(23, 59, 59, 999);
 
     const deptMap = new Map(departments.map((d) => [d._id.toString(), d]));
+    const tasksByAssignee = new Map<string, any[]>();
+    const tasksByProject = new Map<string, any[]>();
 
-    // 1. Scan for Overloaded Employees
+    for (const t of allActiveAndProjectTasks) {
+      const pId = (t.project as any)?._id?.toString() || t.project?.toString();
+      if (pId) {
+        if (!tasksByProject.has(pId)) tasksByProject.set(pId, []);
+        tasksByProject.get(pId)!.push(t);
+      }
+      if (t.status !== 'completed' && t.status !== 'cancelled') {
+        const aId = (t.assignee as any)?._id?.toString() || t.assignee?.toString();
+        if (aId) {
+          if (!tasksByAssignee.has(aId)) tasksByAssignee.set(aId, []);
+          tasksByAssignee.get(aId)!.push(t);
+        }
+      }
+    }
+
+    // 1. Scan for Overloaded Employees concurrently (batched capacity calculations)
     const overloadedEmployees: OverloadAlert[] = [];
     const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const nonAdminUsers = users.filter((u) => u.role !== 'admin');
 
-    for (const u of users) {
-      if (u.role === 'admin') continue;
+    const capacities = await Promise.all(
+      nonAdminUsers.map((u) =>
+        CapacityService.calculateCapacity(u._id, startOfWeek, endOfWeek).catch(() => null)
+      )
+    );
 
-      const cap = await CapacityService.calculateCapacity(u._id, startOfWeek, endOfWeek);
-      if (cap.utilizationPercentage > 100) {
-        const uTasks = tasks.filter((t) => t.assignee && (t.assignee as any)._id?.toString() === u._id.toString());
-        const overloadHours = Math.max(0, Math.round((cap.plannedHours - cap.availableCapacityHours) * 10) / 10);
-        const dept = u.departmentId ? deptMap.get((u.departmentId as any)._id?.toString() || u.departmentId.toString()) : undefined;
-        const managerId = dept?.managerId?.toString();
+    const notifChecks: Promise<void>[] = [];
 
-        const alertItem: OverloadAlert = {
-          employeeId: u._id.toString(),
-          fullName: `${u.firstName} ${u.lastName}`.trim(),
-          email: u.email,
-          avatar: u.avatar,
-          title: u.title || 'Team Member',
-          departmentName: dept?.name || 'General',
-          managerId,
-          availableCapacityHours: cap.availableCapacityHours,
-          plannedHours: cap.plannedHours,
-          utilizationPercentage: cap.utilizationPercentage,
-          workloadLevel: 'overloaded',
-          overloadHours,
-          activeTasksCount: uTasks.length,
-          recommendation: `Reassign ${overloadHours}h of workload to prevent burnout and missed commitments.`,
-        };
+    for (let i = 0; i < nonAdminUsers.length; i++) {
+      const u = nonAdminUsers[i];
+      const cap = capacities[i];
+      if (!cap || cap.utilizationPercentage <= 100) continue;
 
-        overloadedEmployees.push(alertItem);
+      const uTasks = tasksByAssignee.get(u._id.toString()) || [];
+      const overloadHours = Math.max(0, Math.round((cap.plannedHours - cap.availableCapacityHours) * 10) / 10);
+      const dept = u.departmentId
+        ? deptMap.get((u.departmentId as any)._id?.toString() || u.departmentId.toString())
+        : undefined;
+      const managerId = dept?.managerId?.toString();
 
-        // Notify manager / lead / employee (prevent duplicate notification in last 24h)
+      const alertItem: OverloadAlert = {
+        employeeId: u._id.toString(),
+        fullName: `${u.firstName} ${u.lastName}`.trim(),
+        email: u.email,
+        title: u.title || 'Team Member',
+        departmentName: dept?.name || 'General',
+        managerId,
+        availableCapacityHours: cap.availableCapacityHours,
+        plannedHours: cap.plannedHours,
+        utilizationPercentage: cap.utilizationPercentage,
+        workloadLevel: 'overloaded',
+        overloadHours,
+        activeTasksCount: uTasks.length,
+        recommendation: `Reassign ${overloadHours}h of workload to prevent burnout and missed commitments.`,
+      };
+
+      overloadedEmployees.push(alertItem);
+
+      if (emitNotifications) {
         const recipient = managerId || u._id.toString();
-        const existingNotif = await Notification.findOne({
-          recipientId: recipient,
-          type: 'over_capacity',
-          'metadata.employeeId': u._id.toString(),
-          createdAt: { $gte: oneDayAgo },
-        });
+        notifChecks.push(
+          (async () => {
+            const existingNotif = await Notification.findOne({
+              recipientId: recipient,
+              type: 'over_capacity',
+              'metadata.employeeId': u._id.toString(),
+              createdAt: { $gte: oneDayAgo },
+            });
 
-        if (!existingNotif) {
-          await NotificationService.createNotification({
-            recipientId: recipient,
-            type: 'over_capacity',
-            title: `Workload Alert: ${alertItem.fullName} is at ${cap.utilizationPercentage}% Capacity`,
-            message: `${alertItem.fullName} has ${cap.plannedHours}h committed against ${cap.availableCapacityHours}h available. Over capacity by ${overloadHours}h.`,
-            entityId: u._id.toString(),
-            entityType: 'workload',
-            metadata: {
-              employeeId: u._id.toString(),
-              utilization: cap.utilizationPercentage,
-              overloadHours,
-            },
-          });
-        }
+            if (!existingNotif) {
+              await NotificationService.createNotification({
+                recipientId: recipient,
+                type: 'over_capacity',
+                title: `Workload Alert: ${alertItem.fullName} is at ${cap.utilizationPercentage}% Capacity`,
+                message: `${alertItem.fullName} has ${cap.plannedHours}h committed against ${cap.availableCapacityHours}h available. Over capacity by ${overloadHours}h.`,
+                entityId: u._id.toString(),
+                entityType: 'workload',
+                metadata: {
+                  employeeId: u._id.toString(),
+                  utilization: cap.utilizationPercentage,
+                  overloadHours,
+                },
+              });
+            }
+          })()
+        );
       }
     }
 
@@ -217,7 +258,6 @@ export class AlertService {
               _id: assigneeObj._id.toString(),
               fullName: `${assigneeObj.firstName} ${assigneeObj.lastName}`.trim(),
               email: assigneeObj.email,
-              avatar: assigneeObj.avatar,
             }
           : undefined,
         departmentName: (t.department as any)?.name,
@@ -231,35 +271,42 @@ export class AlertService {
 
       deadlineRiskTasks.push(riskItem);
 
-      // Create notification for assignee & department manager
-      if (assigneeObj?._id) {
-        const existingTaskNotif = await Notification.findOne({
-          recipientId: assigneeObj._id,
-          type: 'deadline_risk',
-          entityId: t._id,
-          createdAt: { $gte: oneDayAgo },
-        });
+      if (emitNotifications && assigneeObj?._id) {
+        notifChecks.push(
+          (async () => {
+            const existingTaskNotif = await Notification.findOne({
+              recipientId: assigneeObj._id,
+              type: 'deadline_risk',
+              entityId: t._id,
+              createdAt: { $gte: oneDayAgo },
+            });
 
-        if (!existingTaskNotif) {
-          await NotificationService.createNotification({
-            recipientId: assigneeObj._id.toString(),
-            type: 'deadline_risk',
-            title: isOverdue
-              ? `Task Overdue: ${t.key} - ${t.title}`
-              : `Upcoming Deadline: ${t.key} due in ${hoursRemainingToDeadline}h`,
-            message: `Task "${t.title}" is ${riskType.replace('_', ' ')}. Please review progress or request help.`,
-            entityId: t._id.toString(),
-            entityType: 'task',
-            metadata: { taskId: t._id.toString(), riskType, dueDate: t.dueDate },
-          });
-        }
+            if (!existingTaskNotif) {
+              await NotificationService.createNotification({
+                recipientId: assigneeObj._id.toString(),
+                type: 'deadline_risk',
+                title: isOverdue
+                  ? `Task Overdue: ${t.key} - ${t.title}`
+                  : `Upcoming Deadline: ${t.key} due in ${hoursRemainingToDeadline}h`,
+                message: `Task "${t.title}" is ${riskType.replace('_', ' ')}. Please review progress or request help.`,
+                entityId: t._id.toString(),
+                entityType: 'task',
+                metadata: { taskId: t._id.toString(), riskType, dueDate: t.dueDate },
+              });
+            }
+          })()
+        );
       }
     }
 
-    // 3. Scan for Projects At Risk
+    if (notifChecks.length > 0) {
+      await Promise.all(notifChecks);
+    }
+
+    // 3. Scan for Projects At Risk (in-memory lookup, no per-project DB query)
     const atRiskProjects: AtRiskProjectAlert[] = [];
     for (const p of projects) {
-      const pTasks = await Task.find({ project: p._id }).lean();
+      const pTasks = tasksByProject.get(p._id.toString()) || [];
       const pOverdue = pTasks.filter((t) => t.status !== 'completed' && new Date(t.dueDate) < now).length;
       const pBlocked = pTasks.filter((t) => t.status === 'blocked').length;
       const pCompleted = pTasks.filter((t) => t.status === 'completed').length;
@@ -295,14 +342,15 @@ export class AlertService {
     const totalAlerts =
       overloadedEmployees.length + deadlineRiskTasks.length + atRiskProjects.length;
 
-    // Broadcast live alert count to socket clients
-    NotificationService.broadcastToRoom('organization', 'alert:scan_completed', {
-      totalAlerts,
-      overloadedCount: overloadedEmployees.length,
-      overdueCount: overdueTasksCount,
-    });
+    if (emitNotifications) {
+      NotificationService.broadcastToRoom('organization', 'alert:scan_completed', {
+        totalAlerts,
+        overloadedCount: overloadedEmployees.length,
+        overdueCount: overdueTasksCount,
+      });
+    }
 
-    return {
+    const result: AlertScanResult = {
       summary: {
         totalAlerts,
         overloadedEmployeesCount: overloadedEmployees.length,
@@ -316,12 +364,22 @@ export class AlertService {
       atRiskProjects,
       scannedAt: new Date(),
     };
+
+    if (organizationId) {
+      memoryCache.set(`alerts:summary:${organizationId}`, result, 20);
+    }
+
+    return result;
   }
 
   /**
-   * Fast read-only query of active alerts for dashboard view
+   * Fast read-only query of active alerts for dashboard view (20s cache, zero notification writes)
    */
   static async getAtRiskSummary(organizationId: string): Promise<AlertScanResult> {
-    return this.scanAndGenerateAlerts(organizationId);
+    const cacheKey = `alerts:summary:${organizationId}`;
+    const cached = memoryCache.get<AlertScanResult>(cacheKey);
+    if (cached) return cached;
+
+    return this.scanAndGenerateAlerts(organizationId, { emitNotifications: false });
   }
 }

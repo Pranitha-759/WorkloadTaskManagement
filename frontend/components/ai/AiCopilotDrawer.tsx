@@ -308,7 +308,7 @@ export const AiCopilotDrawer: React.FC<AiCopilotDrawerProps> = ({ open, onClose,
       const res: any = await api.post('/ai/chat', {
         message: currentMsg,
         conversationId: conversationId || undefined,
-      }, { timeoutMs: 45000 });
+      }, { timeoutMs: 55000 });
 
       if (res.success && res.data) {
         setConversationId(res.data.conversationId);
@@ -577,13 +577,16 @@ export const AiCopilotDrawer: React.FC<AiCopilotDrawerProps> = ({ open, onClose,
                         <Sparkles className="h-2.5 w-2.5" /> Gemini
                       </span>
                     )}
-                    {m.toolCalls.map((tc, tcIdx) => (
+                    {Array.from(new Map(m.toolCalls.map((tc) => [tc.name, tc])).values()).map((tc, tcIdx) => (
                       <span
                         key={tcIdx}
-                        className="inline-flex items-center gap-1 text-[10px] font-mono bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200"
-                        title={JSON.stringify(tc.result, null, 2)}
+                        className="inline-flex items-center gap-1 text-[10px] font-medium bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200"
+                        title={tc.name}
                       >
-                        {tc.name}
+                        {tc.name
+                          .replace(/([A-Z])/g, ' $1')
+                          .replace(/^./, (s) => s.toUpperCase())
+                          .trim()}
                       </span>
                     ))}
                   </div>
